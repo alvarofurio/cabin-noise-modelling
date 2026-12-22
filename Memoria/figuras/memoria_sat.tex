@@ -1,0 +1,11 @@
+% Saturación del error con la memoria (Ridge)
+\begin{tikzpicture}
+\begin{axis}[memoria, width=0.62\linewidth, height=4.8cm, ylabel={NMSE de CV (dB)}, xmode=log, xlabel={retardo máximo $M$},
+    xtick={7,15,31,63,127,255,511}, xticklabels={7,15,31,63,127,255,511}, legend style={at={(0.98,0.98)}, anchor=north east}]
+  \addplot[tinta, mark=*, mark size=1pt, error bars/.cd, y dir=both, y explicit] table[x=M, y=nmse, y error=ee]{datos/ridge_ee.dat}; \addlegendentry{18 entradas}
+  \addplot[c1, mark=square*, mark size=1pt, error bars/.cd, y dir=both, y explicit] coordinates {
+    (127,-7.084) +- (0,0.162) (191,-8.760) +- (0,0.237) (255,-9.567) +- (0,0.243) (300,-9.802) +- (0,0.234) (383,-9.828) +- (0,0.220) (511,-9.875) +- (0,0.170)};
+  \addlegendentry{12 entradas elegidas}
+  \addplot[unse] coordinates {(300,-9.802)}; \addlegendentry{1-SE: $M=300$}
+\end{axis}
+\end{tikzpicture}

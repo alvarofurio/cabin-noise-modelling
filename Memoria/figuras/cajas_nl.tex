@@ -1,0 +1,45 @@
+% NMSE de los folds por modelo (el mejor abajo): cajas, mediana (punto) y media (rombo)
+\begin{tikzpicture}
+\begin{groupplot}[memoria, group style={group size=2 by 1, horizontal sep=0.5cm}, height=6.2cm, boxplot/draw direction=x, boxplot/box extend=0.5,
+    boxplot/every median/.style={draw=none}, boxplot/every whisker/.style={dashed},
+    ymin=0.3, ymax=13.7, ytick={1,...,13}, ymajorgrids=false, xlabel={NMSE de CV (dB)}]
+  \nextgroupplot[width=0.5\linewidth, title={Todos los modelos}, yticklabels={\texttt{Hammerstein},\texttt{LightGBMres},\texttt{Ridge\_nu},\texttt{MLPres},\texttt{TCNres},\texttt{Modal\_K32},\texttt{GRUres},\texttt{Modal\_K16},\texttt{Modal\_K8},\texttt{LightGBM},\texttt{MLP},\texttt{TCN},\texttt{GRU}}, y tick label style={font=\tiny},
+      legend style={at={(0.98,0.02)}, anchor=south east}]
+    \addplot[boxplot prepared={draw position=1, lower whisker=-10.8645, lower quartile=-10.1535, median=-9.5545, upper quartile=-9.5440, upper whisker=-9.3580}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[boxplot prepared={draw position=2, lower whisker=-10.6913, lower quartile=-10.2329, median=-9.5559, upper quartile=-9.3509, upper whisker=-9.2699}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[boxplot prepared={draw position=3, lower whisker=-10.6747, lower quartile=-10.2921, median=-9.5429, upper quartile=-9.3226, upper whisker=-9.2515}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[boxplot prepared={draw position=4, lower whisker=-10.6745, lower quartile=-10.2920, median=-9.5431, upper quartile=-9.3227, upper whisker=-9.2514}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[boxplot prepared={draw position=5, lower whisker=-10.6745, lower quartile=-10.2920, median=-9.4901, upper quartile=-9.4380, upper whisker=-9.1828}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[boxplot prepared={draw position=6, lower whisker=-10.6648, lower quartile=-10.2587, median=-9.5472, upper quartile=-9.2988, upper whisker=-9.2424}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[boxplot prepared={draw position=7, lower whisker=-10.6745, lower quartile=-10.2920, median=-9.5431, upper quartile=-9.3227, upper whisker=-9.1335}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[boxplot prepared={draw position=8, lower whisker=-10.6175, lower quartile=-10.2429, median=-9.4164, upper quartile=-9.2214, upper whisker=-9.1677}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[boxplot prepared={draw position=9, lower whisker=-10.2707, lower quartile=-9.9871, median=-8.8071, upper quartile=-8.6979, upper whisker=-8.5916}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[boxplot prepared={draw position=10, lower whisker=-9.5874, lower quartile=-9.5411, median=-9.3254, upper quartile=-8.7676, upper whisker=-8.6329}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[boxplot prepared={draw position=11, lower whisker=-8.6986, lower quartile=-8.5130, median=-8.0545, upper quartile=-7.5391, upper whisker=-7.2950}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[boxplot prepared={draw position=12, lower whisker=-7.2300, lower quartile=-7.2300, median=-7.2249, upper quartile=-7.0229, upper whisker=-7.0229}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[only marks, mark=o, mark size=1.2pt, c1, forget plot] coordinates {(-6.3304,12) (-7.9771,12)};
+    \addplot[boxplot prepared={draw position=13, lower whisker=-4.8833, lower quartile=-4.0664, median=-3.8286, upper quartile=-3.0424, upper whisker=-3.0386}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[only marks, mark=*, mark size=1.5pt, tinta] coordinates {(-9.5545,1) (-9.5559,2) (-9.5429,3) (-9.5431,4) (-9.4901,5) (-9.5472,6) (-9.5431,7) (-9.4164,8) (-8.8071,9) (-9.3254,10) (-8.0545,11) (-7.2249,12) (-3.8286,13)};
+    \addplot[only marks, mark=diamond*, mark size=1.7pt, c1] coordinates {(-9.8949,1) (-9.8202,2) (-9.8168,3) (-9.8167,4) (-9.8155,5) (-9.8024,6) (-9.7932,7) (-9.7332,8) (-9.2709,9) (-9.1709,10) (-8.0201,11) (-7.1570,12) (-3.7718,13)};
+    \addplot[tinta, dashed, line width=0.5pt] coordinates {(-9.8168,0.3) (-9.8168,13.7)};
+    \legend{mediana, media, media de \texttt{Ridge\_nu}}
+  \nextgroupplot[width=0.42\linewidth, title={Detalle de los modelos próximos a \texttt{Ridge\_nu}}, yticklabels={}, xmin=-11.2, xmax=-8.4]
+    \addplot[boxplot prepared={draw position=1, lower whisker=-10.8645, lower quartile=-10.1535, median=-9.5545, upper quartile=-9.5440, upper whisker=-9.3580}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[boxplot prepared={draw position=2, lower whisker=-10.6913, lower quartile=-10.2329, median=-9.5559, upper quartile=-9.3509, upper whisker=-9.2699}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[boxplot prepared={draw position=3, lower whisker=-10.6747, lower quartile=-10.2921, median=-9.5429, upper quartile=-9.3226, upper whisker=-9.2515}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[boxplot prepared={draw position=4, lower whisker=-10.6745, lower quartile=-10.2920, median=-9.5431, upper quartile=-9.3227, upper whisker=-9.2514}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[boxplot prepared={draw position=5, lower whisker=-10.6745, lower quartile=-10.2920, median=-9.4901, upper quartile=-9.4380, upper whisker=-9.1828}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[boxplot prepared={draw position=6, lower whisker=-10.6648, lower quartile=-10.2587, median=-9.5472, upper quartile=-9.2988, upper whisker=-9.2424}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[boxplot prepared={draw position=7, lower whisker=-10.6745, lower quartile=-10.2920, median=-9.5431, upper quartile=-9.3227, upper whisker=-9.1335}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[boxplot prepared={draw position=8, lower whisker=-10.6175, lower quartile=-10.2429, median=-9.4164, upper quartile=-9.2214, upper whisker=-9.1677}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[boxplot prepared={draw position=9, lower whisker=-10.2707, lower quartile=-9.9871, median=-8.8071, upper quartile=-8.6979, upper whisker=-8.5916}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[boxplot prepared={draw position=10, lower whisker=-9.5874, lower quartile=-9.5411, median=-9.3254, upper quartile=-8.7676, upper whisker=-8.6329}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[boxplot prepared={draw position=11, lower whisker=-8.6986, lower quartile=-8.5130, median=-8.0545, upper quartile=-7.5391, upper whisker=-7.2950}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[boxplot prepared={draw position=12, lower whisker=-7.2300, lower quartile=-7.2300, median=-7.2249, upper quartile=-7.0229, upper whisker=-7.0229}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[only marks, mark=o, mark size=1.2pt, c1, forget plot] coordinates {(-6.3304,12) (-7.9771,12)};
+    \addplot[boxplot prepared={draw position=13, lower whisker=-4.8833, lower quartile=-4.0664, median=-3.8286, upper quartile=-3.0424, upper whisker=-3.0386}, c1, line width=0.5pt, forget plot] coordinates {};
+    \addplot[only marks, mark=*, mark size=1.5pt, tinta] coordinates {(-9.5545,1) (-9.5559,2) (-9.5429,3) (-9.5431,4) (-9.4901,5) (-9.5472,6) (-9.5431,7) (-9.4164,8) (-8.8071,9) (-9.3254,10) (-8.0545,11) (-7.2249,12) (-3.8286,13)};
+    \addplot[only marks, mark=diamond*, mark size=1.7pt, c1] coordinates {(-9.8949,1) (-9.8202,2) (-9.8168,3) (-9.8167,4) (-9.8155,5) (-9.8024,6) (-9.7932,7) (-9.7332,8) (-9.2709,9) (-9.1709,10) (-8.0201,11) (-7.1570,12) (-3.7718,13)};
+    \addplot[tinta, dashed, line width=0.5pt] coordinates {(-9.8168,0.3) (-9.8168,13.7)};
+\end{groupplot}
+\end{tikzpicture}

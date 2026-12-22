@@ -1,0 +1,11 @@
+% NMSE de CV de MCO frente a M
+\pgfplotstableread{datos/mco.dat}\tabmco
+\begin{tikzpicture}
+\begin{axis}[memoria, width=0.62\linewidth, height=4.8cm, ylabel={NMSE de CV (dB)}, xlabel={retardo máximo $M$},
+    xtick={0,...,6}, xticklabels={7,15,31,63,127,255,300}, legend style={at={(0.98,0.98)}, anchor=north east}]
+  \foreach \v in {1,...,5} {\addplot[grisclaro, line width=0.5pt, forget plot] table[x=k, y=f\v]{\tabmco};}
+  \addplot[tinta, mark=*, mark size=1pt, error bars/.cd, y dir=both, y explicit] table[x=k, y=nmse, y error=ee]{\tabmco}; \addlegendentry{media $\pm$ EE}
+  \addplot[unse] coordinates {(5,-9.764)}; \addlegendentry{1-SE: $M=255$}
+  \addplot[optimo] coordinates {(6,-9.939)}; \addlegendentry{óptimo: $M=300$}
+\end{axis}
+\end{tikzpicture}

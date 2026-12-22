@@ -1,0 +1,19 @@
+% Esquema de validación cruzada por tramos
+\begin{tikzpicture}[x=0.19cm, y=0.42cm, font=\scriptsize]
+  \foreach \v in {1,...,5} {
+    \node[anchor=east] at (-0.5,-\v) {\emph{fold} \v};
+    \foreach \k in {1,...,5} {
+      \ifnum\k=\v \def\col{c2}\else\def\col{c1}\fi
+      \fill[\col] (10*\k-10+0.15,-\v-0.32) rectangle (10*\k-0.15,-\v+0.32);
+    }
+    \fill[rejilla] (50.15,-\v-0.32) rectangle (60.98,-\v+0.32);
+  }
+  \foreach \k in {1,...,5} \node[anchor=south] at (10*\k-5,-0.6) {$T_\k$};
+  \node[anchor=south] at (55.5,-0.6) {$T_6$};
+  \draw[gris, line width=0.4pt] (0,-5.7) -- (61,-5.7);
+  \foreach \s in {0,10,...,60} {\draw[gris, line width=0.4pt] (\s,-5.7) -- (\s,-5.85) node[below, inner sep=1.5pt] {\s};}
+  \node[anchor=west] at (61.5,-5.95) {s};
+  \fill[c1] (64,-1.3) rectangle (65.6,-0.7); \node[anchor=west] at (65.8,-1) {entrenar};
+  \fill[c2] (64,-2.3) rectangle (65.6,-1.7); \node[anchor=west] at (65.8,-2) {validar};
+  \fill[rejilla] (64,-3.3) rectangle (65.6,-2.7); \node[anchor=west] at (65.8,-3) {\emph{test}};
+\end{tikzpicture}

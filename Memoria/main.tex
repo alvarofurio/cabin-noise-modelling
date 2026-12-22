@@ -1,0 +1,845 @@
+\documentclass[11pt,a4paper]{article}
+
+% ===============================================================
+% Codificación, idioma y paquetes
+% ===============================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-noshorthands,es-tabla]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\input{estilo}
+\input{figuras/nombres}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{0.4em}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.12}
+\setlist{itemsep=1pt,topsep=2pt,parsep=0pt}
+\linespread{1.1}
+
+% Figura: \figura{archivo de figuras/}{leyenda}
+\newcommand{\figura}[3][H]{%
+  \begin{figure}[#1]
+    \centering
+    \IfFileExists{figuras/pdf/#2.pdf}{\includegraphics{figuras/pdf/#2.pdf}}{\input{figuras/#2}}
+    \caption{#3}\label{fig:#2}
+  \end{figure}}
+
+% Número negativo en modo texto, notación científica (tablas) y nombres de modelos
+\newcommand{\mn}[1]{\ensuremath{-}#1}
+\newcommand{\sci}[2]{\ensuremath{#1\cdot 10^{#2}}}
+\newcommand{\mo}[1]{\texttt{#1}}
+
+\title{Modelización causal del ruido acústico en el habitáculo de un vehículo a partir de señales de vibración}
+\author{Francesca Ceravolo Ramos \and Álvaro Furió Agustí \and Daniela Gardey de Carvalho \and Nicolás Iserte Tarazón}
+\date{Modelización. Curso 2026/2027}
+
+\emergencystretch=1.5em
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.8}\renewcommand{\textfraction}{0.08}\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}\setcounter{totalnumber}{4}
+\begin{document}
+
+\maketitle
+
+% ===============================================================
+% RESUMEN / ABSTRACT
+% ===============================================================
+\section*{Resumen}
+Este trabajo aborda el modelado causal multisalida de la señal acústica captada por 8 micrófonos en el habitáculo de un vehículo a partir de 18 señales de vibración (acelerómetros triaxiales) muestreadas a 2\,kHz, un problema característico del control activo del ruido de rodadura. Se formula como una regresión sobre una matriz de retardos, y los modelos se comparan mediante validación cruzada por tramos consecutivos, el error cuadrático medio normalizado en decibelios (NMSE) y la regla 1-SE para elegir los hiperparámetros. El análisis de los datos revela que la memoria necesaria es de cientos de muestras (unos 140\,ms para recoger el 90\,\% de la sensibilidad) y que existe multicolinealidad grave entre sensores. Con las 18 entradas y $M=300$, los modelos de mínimos cuadrados y Ridge alcanzan un NMSE de validación cruzada de $-9{,}94$\,dB y $-10{,}01$\,dB, una diferencia mucho menor que el error estándar ($\approx 0{,}3$\,dB). Con 12 entradas y retardos no uniformes se conserva el error ($-9{,}82$\,dB) con el 26\,\% de los coeficientes. Ningún modelo no lineal (MLP, TCN, GRU, \emph{boosting}) se separa de esa referencia lineal. El frente de Pareto lo dominan los modelos informados: una base modal compartida alcanza $-9{,}73$\,dB con 3112 parámetros. En \emph{test}, los modelos elegidos dan un NMSE entre $-8{,}7$ y $-8{,}8$\,dB.
+
+\medskip\noindent\textbf{Palabras clave:} regresión multisalida, series temporales, matriz de retardos, Ridge, validación cruzada, regla 1-SE, frente de Pareto, control activo de ruido.
+
+\section*{Abstract}
+This work addresses the causal multi-output modelling of the acoustic signal recorded by 8 microphones inside a vehicle cabin from 18 vibration signals (triaxial accelerometers) sampled at 2\,kHz, a typical setting for active road-noise control. The problem is cast as a regression on a lag matrix and models are compared through block-wise cross-validation, the normalised mean squared error in decibels (NMSE) and the one-standard-error (1-SE) rule for hyperparameter selection. Data analysis shows that the required memory spans hundreds of samples (about 140\,ms to gather 90\,\% of the sensitivity) and that sensors are severely collinear. With all 18 inputs and $M=300$, ordinary least squares and Ridge reach a cross-validated NMSE of $-9.94$\,dB and $-10.01$\,dB, a gap far below the standard error ($\approx 0.3$\,dB). With 12 inputs and non-uniform lags the error is preserved ($-9.82$\,dB) with 26\,\% of the coefficients. No nonlinear model (MLP, TCN, GRU, boosting) departs from that linear reference. The Pareto front is dominated by informed models: a shared modal basis reaches $-9.73$\,dB with 3112 parameters. On the test set, the selected models yield an NMSE between $-8.7$ and $-8.8$\,dB.
+
+\medskip\noindent\textbf{Keywords:} multi-output regression, time series, lag matrix, Ridge, cross-validation, 1-SE rule, Pareto front, active noise control.
+
+\newpage
+\tableofcontents
+
+\newpage
+% ===============================================================
+\section{Introducción}
+% ===============================================================
+
+En el control activo del ruido de rodadura de un vehículo \cite{kuo1996}, un conjunto de sensores de vibración (señales de referencia) permite anticipar el ruido que llegará a los oídos de los ocupantes, que se mide con micrófonos. Si se dispone de un modelo que prediga la señal acústica a partir de las vibraciones, un controlador puede generar la señal que la cancele. El modelo debe ser \emph{causal}, es decir, solo puede emplear valores presentes y pasados de las entradas.
+
+El objetivo general es construir y comparar modelos de regresión que predigan, para cada uno de los 8 micrófonos, su señal a partir de las 18 señales de vibración y de sus valores pasados. Los modelos se comparan por su error (NMSE), su complejidad (parámetros y operaciones por predicción) y su número de entradas.
+
+Los objetivos específicos son:
+\begin{enumerate}
+  \item Caracterizar los datos (dominio temporal y frecuencial, relación entrada--salida y dependencias entre sensores) y deducir de ello decisiones de modelado, en particular la memoria necesaria.
+  \item Diseñar un esquema de validación adecuado a datos temporales, con una métrica común a todas las salidas y un criterio de selección que penalice la complejidad (regla 1-SE).
+  \item Entrenar y comparar un modelo de referencia, mínimos cuadrados (MCO), Ridge, PLS y Elastic Net, y reducir su complejidad: número de entradas, memoria y rango.
+  \item Comparar la referencia lineal con modelos no lineales (MLP, TCN, GRU, \emph{boosting} y modelos informados) con las mismas entradas y la misma memoria.
+  \item Extraer conclusiones sobre qué estructura de modelo explica mejor el sistema y qué limita su capacidad predictiva.
+\end{enumerate}
+
+\newpage
+% ===============================================================
+\section{Datos y planteamiento del problema}
+\label{sec:datos}
+% ===============================================================
+
+El conjunto de datos contiene $N=121\,959$ observaciones muestreadas a $f_s=2000$\,Hz (60,98\,s) de dos grupos de señales, con $n$ el índice temporal:
+\begin{itemize}
+  \item \textbf{Entradas} (\texttt{ref}): 18 series $x_1[n],\dots,x_{18}[n]$, correspondientes a acelerómetros triaxiales (ejes X, Y, Z) situados en 6 puntos del vehículo: las cuatro esquinas (delante y detrás, lado del conductor y del pasajero), el motor y el techo.
+  \item \textbf{Salidas} (\texttt{mic}): 8 series $y_1[n],\dots,y_8[n]$ de micrófonos en las posiciones del conductor y del pasajero (micrófonos \emph{in-ear} y de error, izquierdo y derecho).
+\end{itemize}
+Este sistema es el típico de control activo del ruido de rodadura en un coche. La revisión de calidad no detecta valores faltantes, series constantes ni duplicadas.
+
+Para cada salida se busca un modelo causal que use un subconjunto $S\subseteq\{1,\dots,18\}$ de $n_{\text{in}}=|S|$ entradas y sus valores en los $M$ instantes anteriores, es decir, utilizando los retardos $\tau=0,1,\dots,M$:
+\begin{equation}
+\hat y_j[n]=F_j\big(x_i[n-\tau]\ :\ i\in S,\ 0\le \tau\le M\big),\qquad j=1,\dots,8 .
+\label{eq:modelo}
+\end{equation}
+Decimos que el problema es \textbf{multisalida} porque el modelo debe predecir más de un valor (en este caso 8) por cada unidad observacional, y decimos que es \textbf{causal} porque solo utiliza valores presentes y pasados de las entradas ($\tau\ge 0$), nunca futuros. Las características son los valores retardados de las entradas, y los hiperparámetros comunes a todos los modelos son $S$ y $M$, que fijan la memoria ($M+1$ muestras) y el número de características, $(M+1)\,n_{\text{in}}$.
+
+\subsection{Partición entrenamiento--test}
+\label{sec:particion}
+
+Los datos se parten en tramos consecutivos, sin aleatorizar: el conjunto de entrenamiento son las primeras $100\,000$ muestras (50\,s), $T_{\text{train}}=\{0,\dots,99\,999\}$, y el de \emph{test} las últimas $21\,959$ (10,98\,s), $T_6=T_{\text{test}}$, que se reservan hasta el final para una estimación honesta del error. A diferencia de la regresión clásica, no realizamos una partición aleatoria, pues los valores de las series en instantes vecinos son casi idénticos, y cada muestra de \emph{test} tendría una equivalente casi idéntica en entrenamiento, lo que conduciría a una estimación optimista del error de generalización.
+
+\newpage
+% ===============================================================
+\section{Análisis exploratorio}
+\label{sec:eda}
+% ===============================================================
+
+Analizamos las series del conjunto de entrenamiento tal como vienen, sin construir todavía la matriz de retardos: primero cada serie por separado y después cómo se relacionan. Nada de este análisis depende del retardo máximo $M$.
+
+\subsection{Dominio del tiempo}
+
+Para cada serie calculamos la media $\mu_u$, la desviación típica $\sigma_u$ y los extremos. A partir de ello podemos concluir que las medias de las salidas son casi nulas, mientras que varias entradas, sobre todo las del eje Z y 16 Engine Y, tienen una componente continua apreciable. A continuación, representamos la forma de las 18 entradas y las 8 salidas normalizadas en el dominio temporal, para tener una idea del tipo de datos que tenemos (figura~\ref{fig:series}).
+
+\figura{series}{Señal normalizada de las 18 entradas (arriba) y las 8 salidas (abajo) en los 50\,s de entrenamiento.}
+
+Si la grabación fuera estacionaria, la amplitud de cada señal sería parecida durante los 50\,s, pero se observan picos de alta amplitud tanto en las entradas como en las salidas, que pueden deberse a baches en la carretera. A continuación mostramos un histograma de cada entrada y de cada salida en el conjunto de entrenamiento (figura~\ref{fig:histogramas}).
+
+\figura{histogramas}{Histograma de cada entrada (arriba) y salida (abajo). La marca indica el cero.}
+
+De las tablas y los histogramas deducimos:
+\begin{itemize}
+  \item Las salidas tienen media casi nula, como ya habíamos calculado.
+  \item Los valores se concentran alrededor de la media, pero los extremos quedan a varias desviaciones típicas: son los picos de las figuras anteriores. Como el NMSE es cuadrático, les dará mucho peso.
+\end{itemize}
+
+\subsection{Dominio de la frecuencia}
+
+Empezamos viendo cómo son los espectros de amplitud de cada señal normalizada, hasta 200\,Hz (figura~\ref{fig:fft}).
+
+\figura{fft}{Espectro de amplitud (FFT) de cada señal normalizada, de 0 a 200\,Hz.}
+
+El espectro se concentra en frecuencias bajas, tanto en las entradas como en las salidas. Para medirlo mejor usamos la densidad espectral de potencia (PSD), $S_{uu}(f)$, y como el espectro de amplitud anterior, calculado con una sola FFT de toda la señal, es muy ruidoso, la estimamos por el método de Welch \cite{welch1967} (promedio de los espectros de segmentos solapados), con segmentos de $N_s=2048$ muestras (figura~\ref{fig:psd} y tabla~\ref{tab:energia}).
+
+\figura{psd}{PSD (Welch, $N_s=2048$) de las salidas y de las entradas.}
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    Salida & $f$ dominante (Hz) & $f_{50}$ (Hz) & $f_{90}$ (Hz) & $f_{99}$ (Hz) & \% bajo 5 Hz \\
+    \midrule
+    13 Pas In-Ear L &  7,8 & 16,6 & 32,2 &  49,8 & 12,2 \\
+    14 Pas In-Ear R &  7,8 & 18,6 & 34,2 &  64,5 &  7,2 \\
+    21 Drv Error L  & 31,2 & 28,3 & 43,9 & 178,7 &  3,6 \\
+    22 Drv Error R  & 30,3 & 29,3 & 45,9 & 190,4 &  3,1 \\
+    23 Pas Error L  & 30,3 & 29,3 & 47,9 & 211,9 &  3,5 \\
+    24 Pas Error R  & 30,3 & 29,3 & 49,8 & 259,8 &  4,2 \\
+    25 Drv In-Ear L & 31,2 & 23,4 & 37,1 &  88,9 &  2,7 \\
+    26 Drv In-Ear R & 30,3 & 23,4 & 37,1 &  60,5 &  2,4 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Frecuencia dominante, frecuencias que acumulan el 50, 90 y 99\,\% de la potencia y porcentaje de potencia bajo 5\,Hz en cada salida.}
+  \label{tab:energia}
+\end{table}
+
+Las salidas concentran casi toda su potencia en los graves: el 90\,\% está por debajo de 32--50\,Hz y el 99\,\%, por debajo de 50--260\,Hz. Las entradas tienen potencia en toda la banda, pero un tercio (33\,\% en mediana) está por debajo de 5\,Hz, frente al 3,6\,\% en las salidas.
+
+Para medir cuánto se parece una señal a sí misma desplazada utilizamos la autocorrelación (figura~\ref{fig:acf}),
+\[\rho_{uu}[\tau]=\frac{\mathbb E\big[(u[n]-\mu_u)(u[n-\tau]-\mu_u)\big]}{\sigma_u^2}.\]
+
+\figura{acf}{Autocorrelación de las entradas y de las salidas. La línea discontinua marca $e^{-1}$.}
+
+\begin{itemize}
+  \item La autocorrelación de las entradas es dispar: un grupo guarda cierta relación con ellas mismas desplazadas hasta $\tau=200$\,ms, pero en otras la correlación cae rápidamente a los pocos ms de retardo.
+  \item La autocorrelación de las salidas disminuye rápidamente, lo que nos indica que no se relacionan con ellas mismas desplazadas.
+\end{itemize}
+
+\subsection{Dependencias entre señales}
+
+La correlación cruzada $\rho_{y_jx_i}[\tau]$ entre una salida y una entrada retrasada mide su dependencia lineal, y su cuadrado es el $R^2$ de la regresión simple de $y_j[n]$ sobre $x_i[n-\tau]$. El mejor predictor individual (una entrada, un retardo) explica como mucho $R^2=0{,}34$ (figura~\ref{fig:r2max}). Las entradas más informativas son las del eje Y de los sensores trasero y delantero del conductor (11 y 08) y del pasajero (02 y 05). Ninguna entrada basta por sí sola, así que el modelo debe combinar varias entradas y muchos retardos.
+
+\figura{r2max}{$R^2$ del mejor retardo, $\max_\tau\rho^2_{y_jx_i}[\tau]$, de cada pareja entrada--salida.}
+
+Con entradas correladas, los coeficientes de un modelo lineal se vuelven inestables. En la matriz de correlación (figura~\ref{fig:correlaciones}) se detectan 8 pares de entradas con $|r|>0{,}8$ y 8 entradas con VIF superior a 10 (hasta 42,1 en la entrada 11, la de mayor capacidad predictiva individual, que a su vez está muy correlada con la 2, la 5 y la 8). Los sensores casi equivalentes son los de una misma coordenada, así que la selección de entradas será inestable entre ellos.
+
+\figura{correlaciones}{Correlación entre entradas y entre salidas con retardo 0.}
+
+Entre las salidas se distinguen dos grupos, uno formado por los dos micrófonos In-Ear del pasajero (13 y 14, con $r=0{,}96$) y otro por los seis restantes ($r$ entre 0,70 y 0,99), con correlación negativa entre ellos (de $-0{,}56$ a $-0{,}83$).
+
+La matriz de correlación solo considera el retardo 0, y dos señales pueden estar más relacionadas de lo que parece si una va retrasada respecto a la otra. Para cada pareja calculamos el valor de mayor magnitud de la correlación cruzada normalizada en $|\tau|\le 200$\,ms y el retardo en que se alcanza (figura~\ref{fig:corr_cruzada} y tabla~\ref{tab:pares}). Al permitir retardos entre señales aparecen 11 pares con $|r|>0{,}8$, de los que 3 son nuevos (retardo $\approx 3$\,ms), lo que sugiere que también las dependencias entrada--salida requieren $M>0$.
+
+\figura{corr_cruzada}{Máxima correlación cruzada entre entradas en $|\tau|\le 200$\,ms y retardo en que se alcanza.}
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{minipage}[t]{0.56\linewidth}
+  \centering
+  \begin{tabular}{@{}llrr@{}}
+    \toprule
+    $x_1$ & $x_2$ & $r$ & $\tau$ (ms) \\
+    \midrule
+    08 Drv Front Y & 11 Drv Rear Y  & \mn{0,96} & \mn{0,5} \\
+    04 Pas Front X & 07 Drv Front X & 0,94      & 0,0 \\
+    01 Pas Rear X  & 10 Drv Rear X  & 0,93      & 0,0 \\
+    02 Pas Rear Y  & 05 Pas Front Y & \mn{0,93} & 0,0 \\
+    05 Pas Front Y & 11 Drv Rear Y  & \mn{0,87} & 0,0 \\
+    02 Pas Rear Y  & 08 Drv Front Y & \mn{0,85} & 1,5 \\
+    02 Pas Rear Y  & 11 Drv Rear Y  & 0,85      & 1,5 \\
+    05 Pas Front Y & 08 Drv Front Y & 0,83      & 1,0 \\
+    07 Drv Front X & 10 Drv Rear X  & \mn{0,81} & \mn{3,0} \\
+    04 Pas Front X & 10 Drv Rear X  & \mn{0,81} & \mn{3,5} \\
+    01 Pas Rear X  & 07 Drv Front X & \mn{0,80} & 3,0 \\
+    \bottomrule
+  \end{tabular}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.4\linewidth}
+  \centering
+  \begin{tabular}{@{}lr@{}}
+    \toprule
+    Entrada & VIF \\
+    \midrule
+    11 Drv Rear Y  & 42,1 \\
+    02 Pas Rear Y  & 38,5 \\
+    08 Drv Front Y & 37,8 \\
+    05 Pas Front Y & 25,2 \\
+    04 Pas Front X & 20,9 \\
+    07 Drv Front X & 20,8 \\
+    10 Drv Rear X  & 10,8 \\
+    01 Pas Rear X  & 10,5 \\
+    \bottomrule
+  \end{tabular}
+  \end{minipage}
+  \caption{Pares de entradas con $|r|>0{,}8$ en el mejor retardo (izquierda) y entradas con VIF mayor que 10 (derecha).}
+  \label{tab:pares}
+\end{table}
+
+\newpage
+% ===============================================================
+\section{Metodología}
+\label{sec:metodo}
+% ===============================================================
+
+\subsection{Matriz de retardos}
+\label{sec:retardos}
+
+Para adaptar los datos a un formato digerible por la regresión, aplicamos una transformación de características, $\boldsymbol X=\Phi_{S,M}(x)$, caracterizada por las entradas $S$ y el retardo máximo $M$, sus hiperparámetros, y que se entiende como un preproceso previo a cualquier modelo.
+
+Para predecir $y_j[n]$, un modelo causal con retardo máximo $M$ solo puede usar los valores $\{x_i[n-\tau]:\ i\in S,\ 0\le \tau\le M\}$. Asociamos a cada instante $n$ un vector con todos esos valores, ordenados por retardo:
+\begin{equation}
+\resizebox{0.92\linewidth}{!}{$\displaystyle
+\boldsymbol x_n=\big(\underbrace{x_{i_1}[n],\dots,x_{i_{n_{\text{in}}}}[n]}_{\tau=0},\ \underbrace{x_{i_1}[n-1],\dots,x_{i_{n_{\text{in}}}}[n-1]}_{\tau=1},\ \dots,\ \underbrace{x_{i_1}[n-M],\dots,x_{i_{n_{\text{in}}}}[n-M]}_{\tau=M}\big)^\top\in\mathbb R^{(M+1)\,n_{\text{in}}}$}
+\label{eq:xn}
+\end{equation}
+La componente $\tau\,n_{\text{in}}+r$ de $\boldsymbol x_n$ es la $r$-ésima entrada retrasada $\tau$ muestras. Apilando por orden creciente de $n$ los vectores $\boldsymbol x_n^\top$ y las salidas $\boldsymbol y_n^\top=(y_1[n],\dots,y_8[n])$ de los mismos instantes $n_1<\dots<n_{N'}$, obtenemos la \textbf{matriz de retardos} como \textbf{matriz de diseño}:
+\[
+\resizebox{\linewidth}{!}{$\displaystyle
+\boldsymbol X=
+\left(\begin{array}{ccc|ccc|c|ccc}
+x_{i_1}[n_1] & \cdots & x_{i_{n_{\text{in}}}}[n_1] & x_{i_1}[n_1-1] & \cdots & x_{i_{n_{\text{in}}}}[n_1-1] & \cdots & x_{i_1}[n_1-M] & \cdots & x_{i_{n_{\text{in}}}}[n_1-M]\\
+x_{i_1}[n_2] & \cdots & x_{i_{n_{\text{in}}}}[n_2] & x_{i_1}[n_2-1] & \cdots & x_{i_{n_{\text{in}}}}[n_2-1] & \cdots & x_{i_1}[n_2-M] & \cdots & x_{i_{n_{\text{in}}}}[n_2-M]\\
+\vdots & & \vdots & \vdots & & \vdots & & \vdots & & \vdots\\
+x_{i_1}[n_{N'}] & \cdots & x_{i_{n_{\text{in}}}}[n_{N'}] & x_{i_1}[n_{N'}-1] & \cdots & x_{i_{n_{\text{in}}}}[n_{N'}-1] & \cdots & x_{i_1}[n_{N'}-M] & \cdots & x_{i_{n_{\text{in}}}}[n_{N'}-M]
+\end{array}\right)$}
+\]
+con $\boldsymbol X\in\mathbb R^{N'\times(M+1)\,n_{\text{in}}}$ y la matriz de etiquetas $\boldsymbol Y\in\mathbb R^{N'\times 8}$, cuyas filas son $\boldsymbol y_{n_1}^\top,\dots,\boldsymbol y_{n_{N'}}^\top$. Cada bloque de columnas corresponde a un retardo, y el problema queda como una regresión estándar. No todos los instantes tienen asociado un vector de retardos, porque las $M+1$ muestras que lo forman tienen que pertenecer al mismo tramo que $n$, así que cada tramo pierde sus $M$ primeros instantes. Con tramos de 20\,000 muestras, un \emph{fold} de entrenamiento tiene $N'=4\,(20\,000-M)$ filas y uno de validación, $20\,000-M$.
+
+Si ambas matrices se construyen sobre los mismos instantes, $\boldsymbol X^{(M')}$ son las primeras $(M'+1)\,n_{\text{in}}$ columnas de $\boldsymbol X^{(M)}$ para $M'\le M$. Esto permite evaluar muchos valores de $M$ reutilizando un único cálculo.
+
+Haciendo un análisis rápido de multicolinealidad sobre esta matriz de diseño, con $n_{\text{in}}=3$ entradas y $M=15$ (48 columnas, $N'=99\,985$), 145 de los 1128 pares de características tienen $|r|>0{,}8$, el VIF tiene mediana 12,3 y supera 10 en 36 de las 48 columnas, y el número de condición es $\kappa(\boldsymbol X_s^\top\boldsymbol X_s)=2517{,}2$ ($>1000$). Se cumplen los tres criterios, así que \textbf{hay multicolinealidad grave}, y añadir entradas o retardos solo puede empeorarlo. Esto explicará la inestabilidad de los coeficientes de MCO y cómo Ridge la corrige (sección~\ref{sec:lineales}). Más tarde, en la sección~\ref{sec:reduccion}, veremos técnicas que reducen esta multicolinealidad y la complejidad del modelo.
+
+\subsection{Validación cruzada por tramos y regla 1-SE}
+\label{sec:cv}
+
+El conjunto de entrenamiento se divide en $k=5$ tramos consecutivos de 10\,s (20\,000 observaciones), $T_v=\{20\,000\,(v-1),\dots,20\,000\,v-1\}$, y en el \emph{fold} $v$ se entrena con los otros cuatro tramos y se valida en $T_v$ (figura~\ref{fig:cv}). A diferencia de la CV clásica, los \emph{folds} no se forman aleatoriamente sino por tramos \cite{bergmeir2012}, así que son deterministas y no tiene sentido repetir la CV. Todos los modelos se evalúan sobre los mismos instantes ($n\ge a_v+M_{\max}$, con $a_v$ el inicio del tramo) para que sus errores sean comparables. El esquema, tanto para selección por CV clásica como con la regla 1-SE, es:
+\begin{enumerate}
+  \item Entrenar los modelos sobre los $k$ \emph{folds}.
+  \item Obtener los errores de validación de cada \emph{fold}.
+  \item Seleccionar el mejor modelo según el NMSE medio, con la posibilidad de aplicar la regla 1-SE.
+  \item Reentrenar el modelo seleccionado con todo el conjunto de entrenamiento ($T_1,\dots,T_5$).
+\end{enumerate}
+
+\figura{cv}{Validación cruzada por tramos.}
+
+Sea $\overline{e}$ el NMSE medio de CV y $\mathrm{EE}=\mathrm{SD}/\sqrt5$ su error estándar, con la desviación típica de los 5 errores de validación. La regla elige el modelo \emph{más sencillo} cuyo error medio no supera $\overline e_{\min}+\mathrm{EE}_{\min}$, donde el subíndice indica el modelo de menor error \cite{hastie2009}. Se prefiere así una solución más simple (menos memoria, más regularización) cuando la mejora del óptimo es indistinguible del ruido de la validación. Para aplicarla es necesario fijar, en cada modelo, un orden de complejidad.
+
+\subsection{Métrica}
+\label{sec:metrica}
+
+Al haber 8 salidas con escalas distintas, el RMSE y el MAE no son comparables entre ellas ni se pueden promediar. Seleccionaremos por el error cuadrático medio normalizado en decibelios, sobre un conjunto de evaluación $\mathcal E$ (un tramo de validación o el \emph{test}) y con $e_j[n]=y_j[n]-\hat y_j[n]$:
+\begin{equation}
+\mathrm{NMSE}_j=10\log_{10}\frac{\sum_{n\in\mathcal E}e_j[n]^2}{\sum_{n\in\mathcal E}y_j[n]^2}\ \text{dB},\qquad \mathrm{NMSE}=\frac18\sum_{j=1}^{8}\mathrm{NMSE}_j .
+\label{eq:nmse}
+\end{equation}
+Es invariante a la escala, así que da igual calcularlo con las salidas originales o estandarizadas. Como $\mathrm{NMSE}_j=10\log_{10}(1-R_j^2)$ cuando las salidas tienen media nula (como es el caso, aproximadamente), cada bajada de 10\,dB divide entre 10 la varianza que queda sin explicar (tabla~\ref{tab:nmse}). Un valor más negativo es mejor, y el modelo ciego que predice la media da $\approx 0$\,dB.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    $\mathrm{NMSE}_j$ & 0 dB & $-3$ dB & $-10$ dB & $-20$ dB & $-30$ dB \\
+    \midrule
+    Varianza no explicada, $1-R_j^2$ & 100\,\% & 50\,\% & 10\,\% & 1\,\% & 0,1\,\% \\
+    $R_j^2$ & 0 & 0,50 & 0,90 & 0,99 & 0,999 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Equivalencia entre el $\mathrm{NMSE}_j$, la varianza no explicada y el $R_j^2$.}
+  \label{tab:nmse}
+\end{table}
+
+Además del EE entre \emph{folds}, se calcula un intervalo de confianza del 95\,\% del NMSE mediante \emph{bootstrap por bloques} (2000 remuestreos de bloques consecutivos de 0,5\,s), que respeta la autocorrelación de las series \cite{kunsch1989}. Cuando se comparan dos modelos se usan diferencias pareadas por \emph{fold} (los mismos instantes de validación), más precisas que comparar las medias con su EE, y la complejidad de cada modelo se mide con su número de parámetros y de operaciones por predicción. Por último, el conjunto de \emph{test} no se utiliza hasta disponer de la lista completa de modelos y se evalúa una sola vez.
+
+\newpage
+% ===============================================================
+\section{Modelos lineales}
+\label{sec:lineales}
+% ===============================================================
+
+Todos los modelos se entrenan sobre la matriz de retardos y se validan con la validación cruzada por tramos. Por ahora $S$ son las 18 entradas y $M$ se elige por CV en la rejilla $\{7,15,31,63,127,255,300\}$ (memorias de 4 a 150\,ms), y las características se estandarizan con la media y la desviación típica de los \emph{folds} de entrenamiento. En los modelos con hiperparámetros adicionales, estos se eligen conjuntamente con $M$ y son los mismos para las 8 salidas.
+
+\subsection{Modelo de referencia}
+
+Predice siempre la media de cada salida en entrenamiento. Como las salidas tienen media casi nula, equivale a $\hat y\equiv0$ y da $\mathrm{NMSE}\approx0$\,dB, de modo que cualquier modelo útil debe quedar claramente por debajo.
+
+\subsection{Modelo lineal (MCO)}
+\label{sec:mco}
+
+Es el \emph{baseline} interpretable. En procesado de señal es un filtro FIR multicanal,
+\begin{equation}
+y_j[n]=\sum_{i\in S}\sum_{k=0}^{M}w_{j,i}[k]\,x_i[n-k]+b_j+e_j[n],
+\label{eq:fir}
+\end{equation}
+donde $w_{j,i}[k]$ es el coeficiente $k$ del filtro que une la entrada $i$ con la salida $j$. Con $\tilde{\boldsymbol X}=[\boldsymbol X\ \ \boldsymbol 1]$ y la matriz de pesos $\tilde{\boldsymbol W}\in\mathbb R^{(p+1)\times 8}$ ($p=(M+1)\,n_{\text{in}}$), minimizar la suma de cuadrados de los residuos de las 8 salidas, $\lVert\boldsymbol Y-\tilde{\boldsymbol X}\tilde{\boldsymbol W}\rVert_F^2$, da las ecuaciones normales
+\begin{equation}
+\hat{\tilde{\boldsymbol W}}=\big(\tilde{\boldsymbol X}^\top\tilde{\boldsymbol X}\big)^{-1}\tilde{\boldsymbol X}^\top\boldsymbol Y .
+\label{eq:mco}
+\end{equation}
+Las 8 regresiones comparten la matriz de diseño. Además, $\tilde{\boldsymbol X}^\top\tilde{\boldsymbol X}$ y $\tilde{\boldsymbol X}^\top\boldsymbol Y$ se acumulan una sola vez por bloques de filas y por tramo (matrices de Gram, sin construir $\boldsymbol X$ completa) con el retardo máximo, y, por el anidamiento en $M$, la Gram de cualquier $M'<M_{\max}$ es una submatriz suya. En CV, la Gram de entrenamiento de cada \emph{fold} es la suma de las de los otros cuatro tramos, y los errores de validación se obtienen también a partir de la Gram, sin recorrer los datos.
+
+\figura{mco}{NMSE de CV de MCO frente a $M$ (en gris, cada \emph{fold}).}
+
+MCO alcanza su mínimo en $M=300$, el extremo de la rejilla, con un NMSE de CV de $-9{,}94$\,dB (EE de 0,28), y la regla 1-SE elige $M=255$ ($-9{,}76$\,dB). El error baja con cada aumento de memoria, desde $-1{,}26$\,dB con $M=7$, pero el último tramo ya aporta poco, pues de $M=255$ a $M=300$ solo se ganan 0,18\,dB, menos que el EE (figura~\ref{fig:mco}). La memoria empieza a saturarse en torno a $M=255$. Para mantener acotado el tiempo de cómputo, ampliaremos la rejilla ($M>300$) después de seleccionar características.
+
+\subsection{Regularización Ridge}
+\label{sec:ridge}
+
+Ridge penaliza la norma al cuadrado de los coeficientes, sin penalizar el término independiente \cite{hoerl1970}:
+\begin{equation}
+\mathcal L_{\text{Ridge}}(\tilde{\boldsymbol W})=\big\lVert\boldsymbol Y-\tilde{\boldsymbol X}\tilde{\boldsymbol W}\big\rVert_F^2+\lambda\,\big\lVert\boldsymbol D\tilde{\boldsymbol W}\big\rVert_F^2,\qquad
+\hat{\tilde{\boldsymbol W}}=\big(\tilde{\boldsymbol X}^\top\tilde{\boldsymbol X}+\lambda\boldsymbol D\big)^{-1}\tilde{\boldsymbol X}^\top\boldsymbol Y,
+\label{eq:ridge}
+\end{equation}
+con $\boldsymbol D=\operatorname{diag}(1,\dots,1,0)$, de modo que con $\lambda=0$ se recupera MCO. Ridge contrae los coeficientes sin anularlos (no selecciona características) y garantiza la invertibilidad aunque $\tilde{\boldsymbol X}^\top\tilde{\boldsymbol X}$ esté mal condicionada, por lo que es el remedio estándar ante la multicolinealidad. Se expresa $\lambda$ relativo a $N'$ (la diagonal de la matriz de correlaciones vale $N'$ al estar las características estandarizadas), con una rejilla logarítmica $\lambda/N'\in[10^{-6},1]$ de 13 valores.
+
+\figura{ridge}{NMSE de CV de Ridge frente a $\lambda$ para cada $M$.}
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}rrrrr@{}}
+    \toprule
+    $M$ & MCO (dB) & Ridge, mejor $\lambda$ (dB) & Mejora (dB) & Mejor $\lambda/N'$ \\
+    \midrule
+    7 & \mn{1,265} & \mn{1,267} & 0,002 & \sci{1{,}0}{-3} \\
+    15 & \mn{1,997} & \mn{1,999} & 0,002 & \sci{1{,}0}{-3} \\
+    31 & \mn{2,816} & \mn{2,818} & 0,002 & \sci{1{,}0}{-3} \\
+    63 & \mn{4,705} & \mn{4,710} & 0,005 & \sci{1{,}0}{-3} \\
+    127 & \mn{7,670} & \mn{7,683} & 0,013 & \sci{3{,}2}{-3} \\
+    255 & \mn{9,764} & \mn{9,820} & 0,055 & \sci{3{,}2}{-3} \\
+    300 & \mn{9,939} & \mn{10,013} & 0,074 & \sci{3{,}2}{-3} \\
+    \bottomrule
+  \end{tabular}
+  \caption{NMSE de CV de MCO y de Ridge con su mejor $\lambda$ para cada $M$.}
+  \label{tab:mco-ridge}
+\end{table}
+
+Ridge alcanza su mínimo en $M=300$ y $\lambda/N'=3{,}2\cdot10^{-3}$, con un NMSE de CV de $-10{,}01$\,dB (EE de 0,28), y la regla 1-SE elige $M=255$ y $\lambda/N'=10^{-2}$, con $-9{,}77$\,dB (figura~\ref{fig:ridge}). La tabla~\ref{tab:mco-ridge} recoge el NMSE de validación cruzada de MCO y de Ridge para cada $M$. La mejora de Ridge sobre MCO es pequeña y crece con $M$: 0,002\,dB con $M\le 31$ y 0,074\,dB con $M=300$.
+
+\begin{itemize}
+  \item \textbf{Predicción.} La mejora respecto a MCO es de 0,07\,dB con $M=300$ y de 0,06\,dB con $M=255$, muy por debajo del EE, así que en este caso la multicolinealidad no perjudica a la predicción.
+  \item \textbf{Coeficientes.} Los de MCO cambian de signo entre retardos consecutivos de una misma entrada (el 91,6\,\% de las veces, frente al 7,8\,\% en Ridge). Este \emph{zigzag} de coeficientes grandes y de signo contrario hace que en las predicciones se compensen, porque las dos columnas asociadas de $\boldsymbol X$ son casi iguales, pero el modelo presenta una varianza alta. En Ridge, en cambio, los coeficientes son mucho más pequeños ($\lVert\boldsymbol W\rVert_F=0{,}035$ frente a 2,43), uniformes, estables e interpretables (figura~\ref{fig:coeficientes}).
+\end{itemize}
+Por tanto, se espera que Ridge generalice mejor.
+
+\figura{coeficientes}{Coeficientes estandarizados de MCO y de Ridge para la salida 13 Pas In-Ear L ($M=300$).}
+
+\subsection{PLS}
+
+Con PLS se buscan combinaciones lineales de las $(M+1)\,n_{\text{in}}$ características que expliquen en mayor parte la variabilidad de las características y las salidas, reduciendo así la dimensionalidad del modelo. A las nuevas características se las denomina componentes latentes. La componente $k$ es $t_k=X_{k-1}w_k$, donde $w_k$ y $c_k$ son los vectores singulares asociados al mayor valor singular de $X_{k-1}^\top Y_{k-1}$ (maximizan $\operatorname{Cov}(t_k,u_k)$, con $u_k=Y_{k-1}c_k$), y $X_k$ e $Y_k$ se obtienen restando la parte ya explicada, con las cargas $p_k = X_{k-1}^\top t_k/(t_k^\top t_k)$ y $q_k = Y_{k-1}^\top t_k/(t_k^\top t_k)$. Agrupando por columnas los $K$ vectores en $W$, $P$ y $Q$,
+\begin{equation}
+Y = XR + Y_K, \qquad R = W(P^\top W)^{-1}Q^\top \in \mathbb{R}^{(M+1)n_{\text{in}} \times 8}.
+\end{equation}
+Para predecir basta evaluar $\hat Y = XR$: PLS es, a efectos de predicción, otro modelo lineal sobre la matriz de retardos, con los mismos parámetros y operaciones por predicción que MCO o Ridge. Se utiliza la variante SIMPLS \cite{dejong1993}, que se calcula solo con $X^\top X$ y $X^\top Y$, sin construir $X$.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}rrrr@{}}
+    \toprule
+    $M$ & MCO (dB) & PLS (dB) & Mejor $k$ (PLS) \\
+    \midrule
+    7 & \mn{1,265} & \mn{1,265} & 144 \\
+    15 & \mn{1,997} & \mn{1,997} & 255 \\
+    31 & \mn{2,816} & \mn{2,816} & 255 \\
+    63 & \mn{4,705} & \mn{4,703} & 255 \\
+    127 & \mn{7,670} & \mn{7,667} & 255 \\
+    255 & \mn{9,764} & \mn{9,768} & 255 \\
+    300 & \mn{9,939} & \mn{9,951} & 255 \\
+    \bottomrule
+  \end{tabular}
+  \caption{NMSE de CV de MCO y de PLS con su mejor $k$ para cada $M$.}
+  \label{tab:pls}
+\end{table}
+
+PLS alcanza su mínimo en $M=300$ con $k=255$ componentes, con un NMSE de CV de $-9{,}95$\,dB (EE de 0,28), y la regla 1-SE elige $M=255$ y $k=128$, con $-9{,}74$\,dB. Iguala a MCO con la misma memoria ($-9{,}94$\,dB) y queda 0,06\,dB por detrás de Ridge, muy por debajo del EE. Para todas las memorias el mejor $k$ es el mayor de la rejilla, porque al añadir componentes PLS tiende a MCO. Aun así, con 255 componentes de 5418 características ya lo iguala, es decir, la información útil de la matriz de retardos ocupa un subespacio pequeño, como cabía esperar de su multicolinealidad. Por tanto, PLS no mejora a Ridge en ningún criterio. La tabla~\ref{tab:pls} compara PLS con MCO para cada $M$.
+
+Con los resultados del PLS, se plantea una red neuronal residual, que recibe las componentes de PLS y aprende su residuo, es decir, la parte de las salidas que PLS no ha llegado a explicar, de modo que $\hat y = \hat y_{PLS} + \gamma\,\hat r_n$. La mejor de 20 configuraciones aleatorias mejora al PLS en 0,06\,dB ($-10{,}01$ frente a $-9{,}95$\,dB), unas cinco veces menos que el EE (0,28). Con esta arquitectura no encontramos en el residuo estructura no lineal aprovechable, aunque eso no basta para concluir que la relación entre entradas y salidas sea lineal. Los modelos no lineales se estudian más adelante.
+
+\subsection{Elastic Net}
+
+Elastic Net combina la penalización de Ridge con la de Lasso, que anula coeficientes exactamente y, por tanto, selecciona características \cite{zou2005}. Con características y salidas estandarizadas ($\boldsymbol X_s$, $\boldsymbol Y_s$),
+\begin{equation}
+\mathcal L_{\text{EN}}(\boldsymbol W)=\frac{1}{2N'}\big\lVert\boldsymbol Y_s-\boldsymbol X_s\boldsymbol W\big\rVert_F^2+\lambda\Big(\alpha\,\lVert\boldsymbol W\rVert_1+\frac{1-\alpha}{2}\,\lVert\boldsymbol W\rVert_F^2\Big),
+\label{eq:en}
+\end{equation}
+de modo que $\alpha=0$ es Ridge y $\alpha=1$ es Lasso. No tiene forma cerrada, así que se resuelve de forma iterativa (ADMM), pero igualmente a partir de $\boldsymbol X^\top\boldsymbol X$ y $\boldsymbol X^\top\boldsymbol Y$.
+
+\figura{elasticnet}{NMSE de CV de Elastic Net frente a $\lambda$ ($M=255$).}
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}lrrrrrrr@{}}
+    \toprule
+    $\alpha\,\backslash\,\lambda$ & $10^{-1}$ & $3\cdot10^{-2}$ & $10^{-2}$ & $3\cdot10^{-3}$ & $10^{-3}$ & $3\cdot10^{-4}$ & $10^{-4}$ \\
+    \midrule
+    0,2 & \mn{5,51} & \mn{7,67} & \mn{8,88} & \mn{9,45} & \mn{9,73} & \mn{9,82} & \mn{9,80} \\
+    0,7 & \mn{2,58} & \mn{5,38} & \mn{7,57} & \mn{8,83} & \mn{9,43} & \mn{9,72} & \mn{9,82} \\
+    \bottomrule
+  \end{tabular}
+  \caption{NMSE medio de CV (dB) de Elastic Net con $M=255$.}
+  \label{tab:en}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    Modelo & $\lVert\boldsymbol W\rVert_F$ & máx $|$coef.$|$ & Cambios de signo (\%) & Coef. nulos (\%) \\
+    \midrule
+    \mo{MCO}             & 2,43   & 0,0713  & 91,6 & 0 \\
+    \mo{Ridge}           & 0,0345 & 0,00148 & 7,82 & 0 \\
+    \mo{Ridge\_1SE}      & 0,0278 & 0,00126 & 6,9  & 0 \\
+    \mo{ElasticNet}      & 0,0355 & 0,00167 & 14,7 & 21,3 \\
+    \mo{ElasticNet\_1SE} & 0,0283 & 0,00163 & 13,7 & 41,5 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Coeficientes estandarizados de los modelos lineales reentrenados con todo el entrenamiento.}
+  \label{tab:coef}
+\end{table}
+
+Elastic Net alcanza su mínimo en $M=255$, $\alpha=0{,}2$ y $\lambda=3{,}2\cdot10^{-4}$, con un NMSE de CV de $-9{,}82$\,dB (EE de 0,30), y la regla 1-SE elige $\alpha=0{,}7$ con el mismo $\lambda$, con $-9{,}72$\,dB (figura~\ref{fig:elasticnet}). Iguala a Ridge con la misma memoria ($-9{,}82$\,dB), y el mínimo está en la zona de penalización débil y el error empeora en cuanto la parte $\ell_1$ gana peso, porque forzar coeficientes nulos no ayuda a predecir. Anula el 21\,\% de los coeficientes (el 41\,\% con la regla 1-SE) sin perder precisión, pero de forma dispersa, sin eliminar entradas ni retardos completos, así que no reduce ni el número de entradas ni la memoria (para eso hay que penalizar por grupos). Como no aporta nada sobre Ridge, no lo consideramos como modelo final. Las tablas~\ref{tab:en} y~\ref{tab:coef} recogen el NMSE de CV en la rejilla y los coeficientes resultantes.
+
+\newpage
+% ===============================================================
+\section{Reducción de la complejidad}
+\label{sec:reduccion}
+% ===============================================================
+
+Una vez vistos los modelos lineales, intentamos reducir su complejidad, tanto espacial (número de entradas) como temporal (memoria) como de generalización (rango).
+
+\subsection{Selección de entradas}
+\label{sec:entradas}
+
+Hasta aquí se han usado las 18 entradas. El número de entradas es uno de los criterios de comparación y, además, fija el tamaño de la matriz de retardos, así que se estudia cuáles son prescindibles por tres vías independientes, con $M=255$:
+\begin{enumerate}
+  \item \textbf{EDA.} La coherencia mide, frecuencia a frecuencia, qué fracción de la potencia de una salida se explica linealmente con una o varias entradas (sin límite de memoria), y $E$ es la coherencia ponderada por el espectro de la salida (figura~\ref{fig:esola}). Las entradas más informativas por sí solas son 20 Roof Z ($E=0{,}51$), 11 Drv Rear Y (0,46), 08 Drv Front Y (0,43), 02 Pas Rear Y (0,37) y 05 Pas Front Y (0,35), que coinciden con las de mayor $R^2$. Lo que importa para seleccionar no es lo que explica una entrada sola, sino lo que se pierde al quitarla. Los cuatro sensores Y de la carrocería (02, 05, 08 y 11) son los de mayor $E$ individual y mayor VIF (25--42), y al quitar cualquiera de ellos $E$ baja solo 0,001, porque se suplen entre sí. Los sensores del techo tienen la menor fracción causal, es decir, la menor parte de su filtro lineal óptimo en $\tau\ge 0$ (0,53--0,60, frente a 0,66--0,87 en los de la carrocería).
+
+  \figura{esola}{Coherencia: fracción explicable con cada entrada sola y eliminación hacia atrás con $E$.}
+
+  \item \textbf{Eliminación hacia atrás.} Partimos del Ridge con las 18 entradas y quitamos, de una en una, la entrada cuya ausencia menos aumenta la pérdida de entrenamiento. Cada \emph{fold} obtiene su propio orden con sus tramos de entrenamiento y se valida en el suyo, de modo que el error de CV de cada tamaño no está contaminado por la selección.
+  \item \textbf{Group Lasso por entradas.} Penaliza la norma de cada bloque de coeficientes, en lugar de cada coeficiente, y anula bloques enteros. Con un bloque por entrada (sus $M+1$ retardos hacia las 8 salidas), anular un bloque es descartar esa entrada:
+  \[\mathcal L(\boldsymbol W)=\frac{1}{2N'}\big\lVert\boldsymbol Y_s-\boldsymbol X_s\boldsymbol W\big\rVert_F^2+\lambda_1\sum_{g}\lVert\boldsymbol W_g\rVert_F+\frac{\lambda_2}{2}\lVert\boldsymbol W\rVert_F^2 .\]
+  Se mantiene el término de Ridge (Group Elastic Net), que reparte el peso entre sensores casi equivalentes en lugar de quedarse con uno arbitrario. Recorremos $\lambda_1$ hacia abajo desde el valor que anula todas las entradas, y el orden en que se activan es una ordenación por importancia. Lo representamos como un mapa, con una franja por entrada, cuyo color indica la norma de su bloque y que queda en blanco donde la entrada está anulada (figura~\ref{fig:camino}). Entran primero 11 Drv Rear Y, 20 Roof Z, 02 Pas Rear Y y 16 Engine Y, y las últimas son 18 Roof X, 07 Drv Front X, 05 Pas Front Y y 17 Engine Z. Favorece a las entradas con mayor relación individual con las salidas ($E$ y $R^2$), entre ellas la 20 y la 11. Como modelo, el error solo alcanza al de Ridge cuando las 18 entradas están activas y $\lambda_1\to 0$, y con unas 12 entradas activas alcanza solo $-6{,}9$\,dB. Por tanto, no lo utilizamos como modelo final, sino para seleccionar características y luego reajustar con Ridge.
+
+  \figura{camino}{Camino de regularización del Group Elastic Net por entradas (todo el entrenamiento) y NMSE de CV. Sobre cada punto, el número medio de entradas activas.}
+\end{enumerate}
+
+Para comparar las tres ordenaciones en igualdad de condiciones se toma de cada una solo el orden y se reajusta Ridge con cada subconjunto, validando en los mismos \emph{folds} (figura~\ref{fig:seleccion}). En cuanto a rendimiento, las tres son prácticamente equivalentes hasta 14--15 entradas. Por debajo, la eliminación hacia atrás es la mejor en casi todos los tamaños, lo esperable porque es la única que optimiza directamente el error del modelo que evaluamos.
+
+\figura{seleccion}{Ridge ($M=255$) con las entradas que elige cada criterio. La banda es $\pm 1$ EE.}
+
+Con la eliminación hacia atrás, el NMSE se estabiliza a partir de las 12 entradas, y de 18 a 12 se pierden 0,20\,dB, menos que el EE (0,30). El óptimo son las 18 ($-9{,}82$\,dB) y la regla 1-SE elige 12 ($-9{,}62$\,dB). Las primeras entradas que se descartan son 08, 17, 05, 18, 20 y 07, como anticipaba el EDA: uno de cada pareja de sensores casi equivalentes (08 de 08--11, 05 de 02--05 y 07 de 04--07, con $|r|\ge 0{,}93$), las dos entradas menos informativas (17 y 18) y 20 Roof Z, la de menor fracción causal. La discrepancia más notable entre criterios es precisamente la entrada 20, que la coherencia y el Group Elastic Net mantienen, porque la coherencia no distingue pasado de futuro y el Group Elastic Net favorece a las entradas con mayor relación individual con las salidas, mientras que la eliminación hacia atrás mide lo que aporta en un modelo causal y en presencia de las demás.
+
+Nos quedamos con las 12 entradas de la eliminación hacia atrás (01, 02, 03, 04, 06, 09, 10, 11, 12, 15, 16 y 19), que coinciden en 10 con las del Group Elastic Net y en 9 con las de la coherencia. Con $M=255$ dan $-9{,}62$\,dB (EE de 0,30) frente a $-9{,}82$\,dB con las 18, esto es, 0,20\,dB a cambio de un tercio menos de parámetros y operaciones (de 36\,864 a 24\,576 coeficientes).
+
+\subsection{Memoria}
+\label{sec:memoria}
+
+Para saber cuánta memoria hace falta se estima, sin ajustar ningún modelo, el filtro lineal óptimo de las 18 entradas en el dominio de la frecuencia (sin restricción de causalidad ni de memoria). Con las series estandarizadas, sus respuestas al impulso $h_{ji}[\tau]$ definen el \textbf{perfil de sensibilidad}
+\begin{equation}
+\varsigma_j[\tau]=\sum_i h_{ji}[\tau]^2 ,
+\label{eq:sens}
+\end{equation}
+y $M_q$ se define como el menor retardo máximo que reúne una fracción $q$ de la sensibilidad en $\tau\ge 0$. En mediana entre las salidas, $M_{50}\approx 60$ y $M_{90}\approx 280$ (unos 140\,ms), así que \textbf{la memoria necesaria es de cientos de muestras}, muy por encima de los valores que se suelen probar ($M\le 127$). Además, solo el 73\,\% de la sensibilidad está en $\tau\ge 0$, así que parte de lo linealmente explicable no es accesible a un modelo causal (figura~\ref{fig:sensibilidad}).
+
+\figura{sensibilidad}{Perfil de sensibilidad del filtro lineal óptimo de las 18 entradas.}
+
+Con las 18 entradas la rejilla no podía pasar de $M=300$, pero con las 12 entradas elegidas la matriz es más pequeña y se amplía hasta $M=511$ (figura~\ref{fig:memoria_sat}). Con las 18 entradas la regla 1-SE elige $M=255$, mientras que con las 12 elegidas aumentar ligeramente la memoria es rentable y la regla elige $M=300$ ($-9{,}80$\,dB), lo que cuadra con el perfil de sensibilidad ($M_{90}\approx 280$).
+
+\figura{memoria_sat}{Saturación del error de Ridge con la memoria.}
+
+La saturación indica cuánta memoria hace falta, pero no con qué detalle. Los retardos lejanos son necesarios en conjunto, aunque cada uno aporta muy poco, y además las salidas son lentas para el muestreo (el 99\,\% de su potencia está por debajo de 50--260\,Hz), así que dos retardos vecinos llevan casi la misma información. En lugar de recortar los retardos lejanos, los resumimos: de uno en uno para lo reciente y agrupados en bloques para lo antiguo. Cada bloque $B_b$ es una sola característica, la suma de la entrada en esos retardos,
+\begin{equation}
+z_{i,b}[n]=\sum_{\tau\in B_b}x_i[n-\tau].
+\end{equation}
+Con memoria de 300 muestras se comparan esquemas progresivos ($\tau<64$ de uno en uno, $\tau=64$--$127$ de dos en dos y la cola en bloques de 4, 8 o 16), bloques iguales de 4 y retardos uniformes con la memoria recortada a 256 y a 192 muestras (figura~\ref{fig:memoria_nu}). Se elige el esquema con menos características cuya pérdida con las 12 entradas no se distingue de cero (menor que 2 EE).
+
+\figura{memoria_nu}{Retardos uniformes frente a agrupados con memoria de 300. En negro, 18 entradas, y en azul, las 12 elegidas.}
+
+Resumir es mejor que recortar, pues con 12 entradas recortar la memoria a 256 muestras pierde 0,24\,dB, mientras que el esquema de retardos progresivos pierde solamente 0,02\,dB utilizando muchos menos parámetros. No obstante, la agrupación no puede ser igual en lo reciente que en lo lejano, pues el esquema que agrupa de 4 en 4 independientemente de la lejanía pierde 0,23\,dB. Elegimos el esquema de retardos progresivos con memoria de 300 muestras, repartida en 118 características por entrada: $\tau=0$--$63$ de uno en uno, $\tau=64$--$127$ de dos en dos y $\tau=128$--$299$ de ocho en ocho. El mismo esquema alargado hasta 512 mejora 0,09\,dB, menos que el EE, así que no ampliamos la memoria.
+
+\subsection{Rango reducido y base temporal reducida}
+\label{sec:rango}
+
+Las 8 salidas están muy correlacionadas, y tres componentes principales reúnen el 97\,\% de su varianza. La regresión de rango reducido lo aprovecha imponiendo que la matriz de coeficientes tenga rango $r<8$,
+\begin{equation}
+\boldsymbol W\approx\boldsymbol A\boldsymbol B^\top,\qquad \boldsymbol A\in\mathbb R^{p\times r},\quad \boldsymbol B\in\mathbb R^{8\times r},
+\end{equation}
+es decir, $r$ filtros compartidos por todas las salidas y una mezcla de $8\times r$, con lo que los coeficientes pasan de $8p$ a $r\,(p+8)$. La solución de rango $r$ es la de Ridge proyectada sobre las $r$ direcciones del espacio de salidas que más varianza ajustada reúnen. Con $r=5$ el modelo es prácticamente el de rango completo, pues pierde 0,07\,dB con el 63\,\% de los coeficientes, y es el menor rango que sigue a menos de 1 EE del Ridge de referencia (figura~\ref{fig:rango_svd}, izquierda). No se incorpora a la configuración fijada, sino que entra como un modelo más en la comparación (\mo{Ridge\_nu\_rr}).
+
+\figura{rango_svd}{Ridge de rango reducido frente a $r$ y base SVD frente a $L$.}
+
+La misma idea se puede aplicar a los retardos. El modelo FIR con las 18 entradas y $M=300$ tiene $18\times 8=144$ filtros de 301 retardos, 43\,344 pesos, y los 144 caminos son parecidos, así que imponemos que todos los filtros sean mezcla de unas pocas componentes comunes, que obtenemos con la SVD. Por el teorema de Eckart-Young \cite{eckart1936}, truncar la SVD en $r$ términos da la mejor aproximación de rango $r$. El modelo se construye en cinco pasos:
+\begin{enumerate}
+  \item \textbf{Borrador estable.} Con un Ridge de $\lambda_0$ pequeño y fijo ($\lambda_0=10^{-3}$) obtenemos 144 filtros estables.
+  \item \textbf{SVD.} Colocamos los filtros como columnas de una matriz $\boldsymbol H=[\boldsymbol h_{ji}]\in\mathbb R^{301\times 144}$. De $\boldsymbol H=\boldsymbol U\boldsymbol\Sigma\boldsymbol V^\top$ nos quedamos con las $L$ primeras columnas de $\boldsymbol U$, $\boldsymbol\Phi_L=[\boldsymbol\varphi_1,\dots,\boldsymbol\varphi_L]$, que son las componentes: $L$ curvas ortonormales de 301 puntos.
+  \item \textbf{Mezcla.} Imponemos que cada filtro sea una mezcla de las $L$ componentes:
+  \[h_{ji}[\tau]=\sum_{l=1}^{L}c_{jil}\,\varphi_l[\tau]\quad\Longrightarrow\quad \hat y_j[n]=\sum_{i=1}^{18}\sum_{l=1}^{L}c_{jil}\,z_{il}[n],\qquad z_{il}[n]=\sum_{\tau=0}^{300}\varphi_l[\tau]\,x_i[n-\tau],\]
+  donde $z_{il}$ es el sensor $i$ filtrado con la componente $l$.
+  \item \textbf{Ridge sobre los datos.} Ajustamos los $144\,L$ coeficientes de la mezcla con penalización $\lambda$.
+  \item \textbf{Elección de $\lambda$ y $L$.} El error baja cada vez que añadimos componentes, así que fijamos $L=16$ para que la reducción sea apreciable y elegimos $\lambda$ por CV.
+\end{enumerate}
+Los pasos 1 y 2 se repiten en cada \emph{fold} solo con sus tramos de entrenamiento, para que la base no vea el tramo de validación.
+
+Con $L=16$ el NMSE de CV es de $-9{,}58$\,dB (EE de 0,32), 0,43\,dB peor que el Ridge de referencia (figura~\ref{fig:rango_svd}, derecha). La mezcla tiene $144\times 16+8=2312$ parámetros, el 5\,\% de los de Ridge, a los que hay que sumar los de la base, $301\times 16=4816$, porque también se aprende de los datos y hay que guardarla, lo que da 7128 parámetros en total. Con $L=24$ ya queda a menos de 1 EE del Ridge de referencia, pero a cambio de 10\,688 parámetros, así que mantenemos $L=16$ y \mo{BaseSVD} entra como un modelo más en la comparación.
+
+\subsection{Configuración fijada y comparación de modelos lineales}
+\label{sec:config}
+
+La configuración fijada para los modelos no lineales es:
+\begin{itemize}
+  \item \textbf{Entradas (12):} 01 Pas Rear X, 02 Pas Rear Y, 03 Pas Rear Z, 04 Pas Front X, 06 Pas Front Z, 09 Drv Front Z, 10 Drv Rear X, 11 Drv Rear Y, 12 Drv Rear Z, 15 Engine X, 16 Engine Y y 19 Roof Y.
+  \item \textbf{Memoria:} 300 muestras (150\,ms).\tikz[remember picture,overlay]\coordinate (llaveA) at (0,0);
+  \item \textbf{Retardos:} progresivos.\tikz[remember picture,overlay]\coordinate (llaveB) at (0,0);
+\end{itemize}
+\begin{tikzpicture}[remember picture,overlay]
+  \draw[decorate,decoration={brace,amplitude=4pt}] ([xshift=6pt,yshift=2.2ex]llaveA) -- ([xshift=6pt,yshift=-0.6ex]llaveA|-llaveB)
+    node[midway,right=6pt,font=\small]{118 retardos por entrada};
+\end{tikzpicture}%
+Los modelos lineales que pasan a la comparación final son los de la tabla~\ref{tab:lineales}, evaluados en los mismos \emph{folds}, y \mo{Ridge\_nu} es la referencia lineal con la que se comparan los modelos no lineales. Todos salvo \mo{ElasticNet\_1SE}, \mo{Ridge\_sel} y \mo{BaseSVD} quedan a menos de 1 EE del mejor. La variabilidad entre \emph{folds} domina, pues con \mo{Ridge} el NMSE medio por \emph{fold} va de $-10{,}86$\,dB ($T_3$) a $-9{,}40$\,dB ($T_4$).
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    Modelo & Entradas & Memoria & Caract. por entrada & Parámetros & NMSE CV (dB) & EE \\
+    \midrule
+    \mo{Ridge} & 18 & 301 & 301 & 43\,352 & \mn{10,013} & 0,276 \\
+    \mo{PLS} & 18 & 301 & 301 & 43\,352 & \mn{9,951} & 0,281 \\
+    \mo{MCO} & 18 & 301 & 301 & 43\,352 & \mn{9,939} & 0,280 \\
+    \mo{ElasticNet} & 18 & 256 & 256 & 36\,872 & \mn{9,820} & 0,302 \\
+    \mo{Ridge\_nu} & 12 & 300 & 118 & 11\,336 & \mn{9,817} & 0,283 \\
+    \mo{Ridge\_1SE} & 18 & 256 & 256 & 36\,872 & \mn{9,773} & 0,304 \\
+    \mo{MCO\_1SE} & 18 & 256 & 256 & 36\,872 & \mn{9,764} & 0,305 \\
+    \mo{Ridge\_nu\_rr} & 12 & 300 & 118 & 7128 & \mn{9,747} & 0,284 \\
+    \mo{PLS\_1SE} & 18 & 256 & 256 & 36\,872 & \mn{9,741} & 0,303 \\
+    \mo{ElasticNet\_1SE} & 18 & 256 & 256 & 36\,872 & \mn{9,718} & 0,297 \\
+    \mo{Ridge\_sel} & 12 & 256 & 256 & 24\,584 & \mn{9,615} & 0,298 \\
+    \mo{BaseSVD} & 18 & 301 & 16 & 7128 & \mn{9,584} & 0,319 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Modelos lineales que pasan a la comparación final, ordenados por NMSE medio de CV.}
+  \label{tab:lineales}
+\end{table}
+
+\newpage
+% ===============================================================
+\section{Modelos no lineales}
+\label{sec:nolineales}
+% ===============================================================
+
+El objetivo de este apartado es encontrar una estructura no lineal en la relación causa-efecto de las señales. La red residual sobre PLS ya sugería que, si existe, es débil. Ampliamos ese análisis explorando más familias de modelos, todos con las entradas y la memoria fijadas al final de la sección anterior.
+
+\subsection{Protocolo de entrenamiento y comparación}
+
+El protocolo se basa en dos decisiones:
+\begin{itemize}
+  \item \textbf{Dos variantes de cada red.} Una variante \emph{plana} entrenada desde cero y otra \emph{residual}, que se entrena sobre el residuo del modelo lineal, de forma que la primera iteración del entrenamiento equivale a \mo{Ridge\_nu}.
+  \item \textbf{Cribado en dos \emph{folds} y confirmación en cinco.} Para explorar más configuraciones sin disparar el coste computacional, probamos todas las configuraciones en los \emph{folds} 1 y 5, los dos tramos más diferentes ($T_1$ es el de mayor cambio en su amplitud y $T_5$ el de menor), y las más prometedoras las entrenamos en los 5 \emph{folds}.
+\end{itemize}
+En la figura~\ref{fig:cribado} mostramos el resultado del cribado de las tres redes, que analizamos brevemente en su apartado.
+
+\figura{cribado}{Cribado de las redes. NMSE medio de validación en $T_1$ y $T_5$ frente al tamaño de la red.}
+
+Las redes se entrenan con AdamW (\emph{weight decay} $10^{-4}$), tasa de aprendizaje $\eta=10^{-3}$ con planificador \emph{warmup-cosine annealing} y \emph{mini-batch} de 512 observaciones (256 en la GRU). Para no tocar los tramos de validación, de cada tramo de entrenamiento se reservan las últimas 3000 muestras (1,5\,s) para el \emph{early stopping}, y después se reentrena con los tramos completos el número de iteraciones obtenido.
+
+\subsection{MLP de una capa oculta}
+
+Es el modelo no lineal estándar, ampliamente utilizado por su propiedad de aproximación universal \cite{goodfellow2016}:
+\begin{equation}
+\hat{\boldsymbol y}[n]=\boldsymbol W_2\tanh(\boldsymbol W_1\boldsymbol z[n]+\boldsymbol b_1)+\boldsymbol b_2,\qquad \boldsymbol z[n]\in\mathbb R^{1416},\quad \boldsymbol W_1\in\mathbb R^{D\times 1416},\quad \boldsymbol W_2\in\mathbb R^{8\times D},
+\end{equation}
+con $\boldsymbol z[n]$ las 1416 características por bloques ($12\times 118$) y $D\in\{8,32,128\}$ neuronas ocultas. Con $D=8$ la red tiene casi los mismos parámetros que el Ridge de referencia, y se prueban el inicio aleatorio, el inicio en los pesos de \mo{Ridge\_nu} y la variante residual.
+
+La MLP plana ($D=8$) alcanza un NMSE de CV de $-8{,}02$\,dB (EE de 0,27), frente a $-9{,}82$\,dB de \mo{Ridge\_nu}, y queda por detrás en los cinco tramos, entre 0,8 y 2,3\,dB. Con $D=32$ y $D=128$ el error deja de mejorar a los 100--600 pasos y sobreajusta. Con inicio en \mo{Ridge\_nu} o en la variante residual, el \emph{early stopping} detiene el entrenamiento en el paso 0 en los cinco \emph{folds}, por lo que el NMSE es el de \mo{Ridge\_nu}.
+
+Resumiendo, la MLP no mejora a \mo{Ridge\_nu} en ningún criterio.
+
+\subsection{Red convolucional (TCN)}
+
+En lugar de las características por bloques, la red recibe las 12 señales y aprende sus propios filtros: 7 capas convolucionales causales con filtros de tamaño 3, dilataciones $1, 2, 4,\dots, 64$ (campo receptivo de 255 muestras) y conexiones residuales. Con $C$ mapas de características por capa y $\sigma$ la GELU, la capa $l$ calcula
+\begin{equation}
+\boldsymbol x^{(l+1)}[n]=\boldsymbol x^{(l)}[n]+\boldsymbol V^{(l)}\,\sigma\Big(\boldsymbol b^{(l)}+\sum_{r=0}^{2}\boldsymbol W^{(l)}_r\,\boldsymbol x^{(l)}[n-r\,d_l]\Big),\qquad d_l=2^{\,l-1},\quad l=1,\dots,7.
+\end{equation}
+Las dilataciones crecientes dan una resolución fina en lo reciente y gruesa en lo antiguo, la misma idea que los retardos no uniformes. Se varía $C\in\{16,32\}$, con 7736 y 29\,800 parámetros.
+
+La TCN plana ($C=16$) alcanza $-7{,}16$\,dB (EE de 0,26) y la TCN residual ($C=32$), $-9{,}82$\,dB (EE de 0,28).
+
+Resumiendo, la TCN no mejora a \mo{Ridge\_nu} en ningún criterio.
+
+\subsection{Red recurrente (GRU)}
+
+Una red recurrente resume el pasado en un estado $\boldsymbol h[m]\in\mathbb R^{H}$ que actualiza con cada muestra. La GRU, con sus dos compuertas, la de actualización $\boldsymbol z$ y la de reinicio $\boldsymbol r$, aprende qué conservar y qué olvidar:
+\begin{equation}
+\boldsymbol h[m]=(1-\boldsymbol z[m])\odot\boldsymbol h[m-1]+\boldsymbol z[m]\odot\tilde{\boldsymbol h}[m],\qquad m=n-299,\dots,n,\qquad \hat{\boldsymbol y}[n]=\boldsymbol W_{s}\,\boldsymbol h[n]+\boldsymbol b_s .
+\end{equation}
+Una red recurrente tiene, en principio, memoria ilimitada, así que para respetar la memoria declarada reiniciamos el estado a cero y la red recorre solo las 300 últimas muestras antes de cada predicción, lo que obliga a dar 300 pasos por predicción. Se varía $H\in\{32,64\}$.
+
+La GRU plana ($H=64$) alcanza $-3{,}77$\,dB (EE de 0,35) y es el peor modelo de la sección, porque tiene que conservar en un estado de 64 valores lo que el modelo lineal obtiene directamente de 1416 características. La GRU residual ($H=32$) da $-9{,}79$\,dB (EE de 0,30). Además es el modelo más caro, ya que los 300 pasos por predicción suponen entre 1,3 y 4,4 millones de operaciones, más de cien veces las de \mo{Ridge\_nu}.
+
+Resumiendo, la GRU no mejora a \mo{Ridge\_nu} en ningún criterio.
+
+No probamos la arquitectura \emph{transformer}, porque una red convolucional o recurrente ya incorpora en su arquitectura que lo cercano en el tiempo importa más y que la señal se recorre en orden, mientras que el \emph{transformer} tiene que aprenderlo de los datos, por lo que solo resulta ventajoso con conjuntos de datos grandes.
+
+\subsection{\emph{Boosting} de árboles}
+
+Como referencia no lineal fuera de las redes usamos \emph{gradient boosting} de árboles (LightGBM), con un modelo por salida. Los árboles parten los datos por umbrales en una característica cada vez, lo que es poco eficiente con 1416 características muy correlacionadas. Por ello les damos 60 características causales y dentro de la memoria declarada: 40 componentes principales, las 8 predicciones de \mo{Ridge\_nu} y el nivel RMS de cada entrada. Se fija una sola configuración, conservadora, y se varía el objetivo: la salida (directo) o el residuo de \mo{Ridge\_nu} (residual).
+
+El \emph{boosting} directo alcanza $-9{,}17$\,dB (EE de 0,20) y el residual, $-9{,}82$\,dB (EE de 0,28). El directo es el modelo plano que más se acerca, porque entre sus características están las predicciones lineales. En el residual, el \emph{early stopping} lo detiene con unos 8 árboles por salida y el NMSE es el de \mo{Ridge\_nu}.
+
+Resumiendo, el \emph{boosting} como mucho iguala a \mo{Ridge\_nu}, y con más de seis veces sus parámetros.
+
+\subsection{Modelos informados}
+\label{sec:informados}
+
+Un modelo informado incorpora lo que sabemos del problema para restringir qué funciones puede aprender, de modo que con una buena restricción hacen falta menos parámetros y se pierde poca precisión. Probamos dos ideas.
+
+\begin{enumerate}
+\item \textbf{Base modal compartida.} Para cada pareja entrada-salida, el modelo lineal aprende unos pesos $h[\tau]$ libres. Sin embargo, conocemos la forma que debe tener, ya que al golpear una estructura esta vibra y se va apagando, como una campana. Por tanto, en lugar de aprender la curva punto a punto, la construimos como una suma de $K$ vibraciones que se apagan:
+\begin{equation}
+h_{ij}[\tau]=\sum_{k=1}^{K}e^{-d_k\tau}\big(a_{ijk}\cos\omega_k\tau+b_{ijk}\sin\omega_k\tau\big),\qquad 0\le\tau<300.
+\end{equation}
+Hay dos tipos de parámetros:
+\begin{itemize}
+  \item \textbf{Cómo es cada vibración:} su frecuencia $\omega_k$ y la rapidez con que se apaga $d_k$ (sus polos). Son propias del vehículo, así que las $12\times 8=96$ parejas usan las mismas, lo que da $2K$ parámetros en total, que se aprenden por descenso de gradiente.
+  \item \textbf{Cuánto hay de cada vibración en cada pareja:} los pesos $a_{ijk}$ y $b_{ijk}$. Son $2K$ por pareja y se ajustan con Ridge.
+\end{itemize}
+Con $K=16$ cada pareja necesita 32 pesos en lugar de 118, lo que da en total 3112 parámetros frente a los 11\,336 de \mo{Ridge\_nu}. Es la misma idea que la base SVD, mezclar unas pocas curvas comunes, pero aquí cada curva viene dada por una fórmula y no hay que guardarla punto a punto. Variamos $K\in\{8,16,32\}$.
+
+\item \textbf{Hammerstein acotado.} Es una ingeniería de características seguida de una regresión lineal. Un modelo de Hammerstein aplica una no linealidad estática a la entrada y después un sistema lineal, y se ha usado en control activo de ruido para representar la saturación. Por ejemplo, Sahib et al.~\cite{sahib2012} modelan así el camino secundario, con una tangente hiperbólica como saturación del conjunto amplificador-altavoz seguida de un filtro lineal, y con ese modelo construyen un controlador adaptativo (FXLMS) no lineal. En su caso la saturación está en el actuador, mientras que aquí la suponemos en el propio sistema. Esperamos que la relación sea lineal salvo en los valores extremos, donde el sistema puede saturar, así que añadimos a cada entrada una copia recortada, $\operatorname{sat}_c(x)=\max(-c,\min(c,x))$, y ajustamos un Ridge sobre $[x,\operatorname{sat}_c(x)]$, con el doble de características. El modelo es no lineal en las entradas pero lineal en los parámetros, por lo que conserva la solución cerrada. Usamos $c=2$ desviaciones típicas y una penalización mayor para la copia, $\lambda_{nl}=0{,}32$ frente a $\lambda=10^{-3}$, para que solo intervenga si reduce el error.
+\end{enumerate}
+
+La base modal con $K=32$ alcanza $-9{,}80$\,dB (EE de 0,28) con el 55\,\% de los parámetros de \mo{Ridge\_nu}, y con $K=16$, $-9{,}73$\,dB (EE de 0,29) con el 27\,\%. Con $K=8$ sube a $-9{,}27$\,dB (figura~\ref{fig:modal}). El Hammerstein alcanza $-9{,}90$\,dB (EE de 0,28), el menor NMSE entre los modelos de 12 entradas, y con las 18 entradas y $M=300$ (\mo{Hammerstein\_18}), $-10{,}15$\,dB, el menor NMSE del trabajo.
+
+\figura{modal}{Base modal compartida: error frente a coeficientes y polos aprendidos.}
+
+\subsection{Comparación de modelos no lineales}
+
+La tabla~\ref{tab:nolineales} recopila los modelos no lineales evaluados en los 5 \emph{folds}.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}llrrrrc@{}}
+    \toprule
+    Modelo & Familia & Parámetros & Operaciones & NMSE (dB) & EE & Dentro de 1 EE \\
+    \midrule
+    \mo{Hammerstein}   & informado & 22\,664 & 22\,656 & \mn{9,895} & 0,277 & sí \\
+    \mo{LightGBMres}  & \emph{boosting} & 69\,948 & 68\,240 & \mn{9,820} & 0,276 & sí \\
+    \mo{Ridge\_nu}     & lineal & 11\,336 & 11\,328 & \mn{9,817} & 0,283 & sí \\
+    \mo{MLPres}       & MLP & 56\,944 & 56\,896 & \mn{9,817} & 0,283 & sí \\
+    \mo{TCNres}       & TCN & 41\,136 & 40\,640 & \mn{9,815} & 0,284 & sí \\
+    \mo{Modal\_K32}    & informado & 6216 & 8448 & \mn{9,802} & 0,281 & sí \\
+    \mo{GRUres}       & GRU & 16\,016 & 1\,278\,784 & \mn{9,793} & 0,295 & sí \\
+    \mo{Modal\_K16}    & informado & 3112 & 4224 & \mn{9,733} & 0,294 & sí \\
+    \mo{Modal\_K8}     & informado & 1560 & 2112 & \mn{9,271} & 0,355 & no \\
+    \mo{LightGBM}      & \emph{boosting} & 83\,407 & 60\,332 & \mn{9,171} & 0,198 & no \\
+    \mo{MLP}           & MLP & 11\,408 & 11\,392 & \mn{8,020} & 0,270 & no \\
+    \mo{TCN}           & TCN & 7736 & 7488 & \mn{7,157} & 0,263 & no \\
+    \mo{GRU}           & GRU & 15\,496 & 4\,378\,112 & \mn{3,772} & 0,346 & no \\
+    \bottomrule
+  \end{tabular}
+  \caption{Modelos con 12 entradas y memoria de 300 evaluados en los 5 \emph{folds}, ordenados por NMSE de CV.}
+  \label{tab:nolineales}
+\end{table}
+
+En la figura~\ref{fig:cajas_nl} mostramos el NMSE de los 5 \emph{folds} de todos los modelos no lineales, con su media y su mediana.
+
+\figura{cajas_nl}{NMSE de los 5 \emph{folds} por modelo (el mejor, abajo).}
+
+No hemos explorado más familias por tres motivos:
+\begin{itemize}
+  \item Por su coste, ya que una SVM o una regresión con \emph{kernel} exactas escalan entre cuadrática y cúbicamente con las 80\,000 muestras de cada \emph{fold}.
+  \item Por falta de datos, ya que un \emph{transformer} o una red más profunda necesitan más datos de los disponibles, y no existe un modelo preentrenado adecuado.
+  \item Porque otras pruebas rápidas (redes sobre el espectrograma, filtro FIR con compuerta, Volterra reducido y otros conjuntos de árboles) quedaron por debajo del Ridge o sin diferencia apreciable frente a él.
+\end{itemize}
+
+
+\newpage
+% ===============================================================
+\section{Comparación final y evaluación en \emph{test}}
+\label{sec:final}
+% ===============================================================
+
+Reunimos todos los modelos, lineales y no lineales, con su complejidad y su NMSE de CV. Representamos el NMSE frente al número de parámetros y unimos el frente de Pareto, es decir, los modelos a los que ningún otro mejora en las dos métricas a la vez (figura~\ref{fig:pareto}). Además, aplicamos \textbf{cuantización} de 8 bits a los modelos del frente, es decir, entrenamos los parámetros con su precisión por defecto (64 bits) y después los redondeamos a 8 bits. Para situarlos en la figura, estimamos su número de parámetros a partir de lo que ocupan en memoria, tomando como unidad un parámetro de 64 bits, de modo que un modelo cuantizado cuenta como la octava parte de sus parámetros.
+
+\figura{pareto}{NMSE de CV frente al número de parámetros. Fuera del eje: \mo{MLP}, \mo{TCN} y \mo{GRU}.}
+
+El frente de Pareto lo forman siete modelos (tabla~\ref{tab:pareto}): la base modal con $K=8$, 16 y 32, \mo{Ridge\_nu}, el Hammerstein, \mo{Ridge} y \mo{Hammerstein\_18}. De los modelos no lineales solo entra en el frente el Hammerstein, y las redes y el \emph{boosting} quedan dominados. Cuantizados a 8 bits, ningún modelo pierde más de 0,08\,dB y el frente se desplaza a la octava parte de la memoria. La cuantización solo reduce la memoria, y el número de coeficientes y las operaciones por predicción no cambian.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    Modelo & Entradas & Parámetros & Operaciones & NMSE CV (dB) & EE & 8 bits (dB) \\
+    \midrule
+    \mo{Modal\_K8}       & 12 & 1560    & 2112    & \mn{9,271}  & 0,355 & \mn{9,224} \\
+    \mo{Modal\_K16}      & 12 & 3112    & 4224    & \mn{9,733}  & 0,294 & \mn{9,692} \\
+    \mo{Modal\_K32}      & 12 & 6216    & 8448    & \mn{9,802}  & 0,281 & \mn{9,722} \\
+    \mo{Ridge\_nu}       & 12 & 11\,336 & 11\,328 & \mn{9,817}  & 0,283 & \mn{9,786} \\
+    \mo{Hammerstein}     & 12 & 22\,664 & 22\,656 & \mn{9,895}  & 0,277 & \mn{9,820} \\
+    \mo{Ridge}           & 18 & 43\,352 & 43\,344 & \mn{10,013} & 0,276 & \mn{10,005} \\
+    \mo{Hammerstein\_18} & 18 & 86\,696 & 86\,688 & \mn{10,152} & 0,269 & \mn{10,133} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Modelos del frente de Pareto.}
+  \label{tab:pareto}
+\end{table}
+
+Ante igualdad aproximada de error preferimos el modelo con menos parámetros, y nos quedamos con tres modelos:
+\begin{itemize}
+  \item \mo{Modal\_K16} (12 entradas, 3112 parámetros, $-9{,}73$\,dB): el más simple, que pierde 0,08\,dB respecto a \mo{Ridge\_nu}, con el 27\,\% de sus parámetros.
+    \begin{itemize}
+      \item Cuantizado: $-9{,}69$\,dB, 424 parámetros.
+    \end{itemize}
+  \item \mo{Ridge\_nu} (12 entradas, 11\,336 parámetros, $-9{,}82$\,dB): el filtro FIR con retardos no uniformes, la referencia lineal del trabajo.
+    \begin{itemize}
+      \item Cuantizado: $-9{,}79$\,dB, 1424 parámetros.
+    \end{itemize}
+  \item \mo{Hammerstein\_18} (18 entradas, 86\,696 parámetros, $-10{,}15$\,dB): el de menor NMSE de CV y el ejemplo de modelo no lineal.
+    \begin{itemize}
+      \item Cuantizado: $-10{,}13$\,dB, 10\,844 parámetros.
+    \end{itemize}
+\end{itemize}
+
+\subsection{Evaluación en \emph{test}}
+
+Ajustamos los modelos con todo el entrenamiento ($T_1$ a $T_5$) y los evaluamos, por única vez, en el tramo de \emph{test} ($T_6$). La tabla~\ref{tab:test} incluye también \mo{Ridge}, la referencia lineal de \mo{Hammerstein\_18}.
+
+\begin{table}[H]
+  \centering
+  \small
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}lrrrrrrrrrrr@{}}
+    \toprule
+    & \multicolumn{8}{c}{NMSE de \emph{test} por salida (dB)} & & & \\
+    \cmidrule(lr){2-9}
+    Modelo & 13 & 14 & 21 & 22 & 23 & 24 & 25 & 26 & \textbf{Media} & IC 95\,\% & CV \\
+    \midrule
+    \mo{Modal\_K16}      & \mn{9,15} & \mn{10,14} & \mn{8,12} & \mn{7,98} & \mn{8,22} & \mn{7,78} & \mn{9,22} & \mn{9,64} & \textbf{\mn{8,78}} & $-9{,}94$ a $-7{,}93$ & \mn{9,73} \\
+    \mo{Ridge\_nu}       & \mn{9,10} & \mn{10,11} & \mn{8,20} & \mn{8,07} & \mn{8,25} & \mn{7,80} & \mn{9,28} & \mn{9,68} & \textbf{\mn{8,81}} & $-10{,}07$ a $-7{,}95$ & \mn{9,82} \\
+    \mo{Hammerstein\_18} & \mn{8,77} & \mn{9,74}  & \mn{8,32} & \mn{8,11} & \mn{8,16} & \mn{7,74} & \mn{9,28} & \mn{9,60} & \textbf{\mn{8,71}} & $-10{,}58$ a $-7{,}77$ & \mn{10,15} \\
+    \mo{Ridge}           & \mn{8,97} & \mn{9,93}  & \mn{8,15} & \mn{7,96} & \mn{8,03} & \mn{7,60} & \mn{9,30} & \mn{9,60} & \textbf{\mn{8,69}} & $-10{,}36$ a $-7{,}80$ & \mn{10,01} \\
+    \bottomrule
+  \end{tabular}}
+  \caption{NMSE de \emph{test} ($T_6$) de los modelos elegidos, con su IC por \emph{bootstrap} y su NMSE de CV.}
+  \label{tab:test}
+\end{table}
+
+El error de \emph{test} es mayor que el de validación, en 1\,dB en los modelos de 12 entradas y en 1,4\,dB en \mo{Hammerstein\_18}, mostrando un sobreajuste ligeramente mayor. Los tres modelos dan en \emph{test} un NMSE entre $-8{,}7$ y $-8{,}8$\,dB, con diferencias entre ellos muy inferiores a la anchura de sus IC.
+
+En las figuras~\ref{fig:test} y~\ref{fig:test8} mostramos la señal real y la reconstruida en \emph{test}, primero para la salida 13 Pas In-Ear L y después en detalle para las 8 salidas.
+
+\figura{test}{Señal real y reconstruida de la salida 13 Pas In-Ear L en \emph{test}.}
+
+\figura{test8}{Detalle de 250\,ms de las 8 salidas en \emph{test}, con \mo{Modal\_K16} y \mo{Hammerstein\_18}. En el título, el NMSE de \mo{Modal\_K16}.}
+
+\newpage
+% ===============================================================
+\section{Conclusiones}
+\label{sec:conclusiones}
+% ===============================================================
+
+\begin{itemize}
+  \item La memoria es determinante, con detalle en lo reciente y de forma más gruesa en lo antiguo.
+  \item Hay multicolinealidad grave, por lo que la regularización no mejora la predicción pero sí la estabilidad de los coeficientes. Esto también hace que haya redundancia entre entradas.
+  \item La relación es bastante lineal, y los modelos no lineales apenas mejoran.
+\end{itemize}
+
+Detallar y pensar más.
+
+\subsection{Limitaciones}
+
+\begin{itemize}
+  \item La diferencia entre \emph{folds} y la no estratificación por media o alguna otra métrica limita el rendimiento del modelo y provoca mucha variabilidad entre \emph{folds}.
+  \item Pensar si hay más.
+\end{itemize}
+
+\newpage
+\addcontentsline{toc}{section}{Referencias}
+\begin{thebibliography}{99}\small
+\bibitem{hastie2009} T.~Hastie, R.~Tibshirani y J.~Friedman, \emph{The Elements of Statistical Learning}, 2.ª ed., Springer, 2009.
+\bibitem{hoerl1970} A.~E.~Hoerl y R.~W.~Kennard, ``Ridge regression: biased estimation for nonorthogonal problems'', \emph{Technometrics}, 12(1), 55--67, 1970.
+\bibitem{zou2005} H.~Zou y T.~Hastie, ``Regularization and variable selection via the elastic net'', \emph{J. R. Stat. Soc. B}, 67(2), 301--320, 2005.
+\bibitem{dejong1993} S.~de Jong, ``SIMPLS: an alternative approach to partial least squares regression'', \emph{Chemom. Intell. Lab. Syst.}, 18(3), 251--263, 1993.
+\bibitem{eckart1936} C.~Eckart y G.~Young, ``The approximation of one matrix by another of lower rank'', \emph{Psychometrika}, 1(3), 211--218, 1936.
+\bibitem{welch1967} P.~D.~Welch, ``The use of fast Fourier transform for the estimation of power spectra'', \emph{IEEE Trans. Audio Electroacoust.}, 15(2), 70--73, 1967.
+\bibitem{bergmeir2012} C.~Bergmeir y J.~M.~Benítez, ``On the use of cross-validation for time series predictor evaluation'', \emph{Information Sciences}, 191, 192--213, 2012.
+\bibitem{kunsch1989} H.~R.~K\"unsch, ``The jackknife and the bootstrap for general stationary observations'', \emph{Annals of Statistics}, 17(3), 1217--1241, 1989.
+\bibitem{kuo1996} S.~M.~Kuo y D.~R.~Morgan, \emph{Active Noise Control Systems}, Wiley, 1996.
+\bibitem{sahib2012} M.~A.~Sahib, R.~M.~K.~Raja Ahmad y M.~H.~Marhaban, ``Nonlinear FXLMS algorithm for active noise control systems with saturation nonlinearity'', \emph{IEEJ Trans. Electr. Electron. Eng.}, 7(6), 598--606, 2012.
+\bibitem{goodfellow2016} I.~Goodfellow, Y.~Bengio y A.~Courville, \emph{Deep Learning}, MIT Press, 2016.
+\end{thebibliography}
+
+% ===============================================================
+% ANEXOS
+% ===============================================================
+\end{document}

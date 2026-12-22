@@ -1,0 +1,11 @@
+% NMSE de CV de Ridge frente a lambda, una curva por M
+\pgfplotstableread{datos/ridge.dat}\tabridge
+\begin{tikzpicture}
+\begin{axis}[memoria, width=0.62\linewidth, height=4.8cm, ylabel={NMSE de CV (dB)}, xlabel={$\log_{10}(\lambda/N')$},
+    legend style={at={(1.03,0.5)}, anchor=west}]
+  \foreach \M [count=\i] in {7,15,31,63,127,255,300} {
+    \edef\tmp{\noexpand\addplot[c\i, mark=*, mark size=0.8pt] table[x=loglam, y=M\M]{\noexpand\tabridge}; \noexpand\addlegendentry{$M=\M$}}\tmp}
+  \addplot[unse] coordinates {(-2,-9.773)}; \addlegendentry{1-SE}
+  \addplot[optimo, tinta] coordinates {(-2.5,-10.013)}; \addlegendentry{óptimo}
+\end{axis}
+\end{tikzpicture}

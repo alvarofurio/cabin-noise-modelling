@@ -1,0 +1,15 @@
+% Densidad espectral de potencia (Welch) de salidas y entradas
+\pgfplotstableread{datos/psd_y.dat}\tabpsdy
+\pgfplotstableread{datos/psd_x.dat}\tabpsdx
+\begin{tikzpicture}
+\begin{groupplot}[memoria, group style={group size=2 by 1, horizontal sep=1.5cm},
+    width=0.5\linewidth, height=4.4cm, xmode=log, xmin=1, xmax=1000, ymin=-112, ymax=-45, xlabel={$f$ (Hz)}, ylabel={PSD (dB/Hz)}]
+  \nextgroupplot[title={Salidas}, legend columns=2, legend style={at={(0.02,0.02)}, anchor=south west, font=\tiny}]
+    \foreach \i/\nom in \nomy {
+      \edef\tmp{\noexpand\addplot[c\i] table[x=f, y=c\i]{\noexpand\tabpsdy}; \noexpand\addlegendentry{\nom}}\tmp}
+  \nextgroupplot[title={Entradas}, legend style={at={(0.02,0.02)}, anchor=south west}]
+    \foreach \i in {1,...,18} {
+      \edef\tmp{\noexpand\addplot[c1!45, line width=0.3pt, forget plot] table[x=f, y=c\i]{\noexpand\tabpsdx};}\tmp}
+    \addplot[tinta, line width=1pt] table[x=f, y=med]{\tabpsdx}; \addlegendentry{mediana}
+\end{groupplot}
+\end{tikzpicture}

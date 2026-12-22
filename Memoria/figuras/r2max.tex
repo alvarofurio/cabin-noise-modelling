@@ -1,0 +1,11 @@
+% R² del mejor retardo para cada pareja entrada-salida
+\begin{tikzpicture}
+\begin{axis}[mapa, width=0.88\linewidth, height=4.9cm, colormap name=seq, point meta min=0, point meta max=0.35, xmin=-0.5, xmax=17.5, ymin=-0.5, ymax=7.5,
+    xtick={0,...,17}, xticklabels/.expanded={\etiqx}, x tick label style={rotate=45, anchor=east, font=\tiny},
+    ytick={0,...,7}, yticklabels/.expanded={\etiqy},
+    nodes near coords={\pgfmathprintnumber[fixed, fixed zerofill, precision=2]{\pgfplotspointmeta}},
+    every node near coord/.append style={font=\tiny, anchor=center, text=tinta},
+    coordinate style/.condition={meta>0.2}{text=white}]
+  \addplot[matrix plot*, point meta=explicit, mesh/cols=18] table[x=entrada, y=salida, meta=v]{datos/r2max.dat};
+\end{axis}
+\end{tikzpicture}

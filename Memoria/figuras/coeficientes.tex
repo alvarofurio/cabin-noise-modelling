@@ -1,0 +1,12 @@
+% Coeficientes estandarizados de MCO y Ridge para una salida, por entrada y retardo
+\pgfplotstableread{datos/coef.dat}\tabcoef
+\begin{tikzpicture}
+\begin{axis}[memoria, height=3.9cm, width=0.95\linewidth, xmin=0, xmax=18, xtick={0,...,18}, xticklabels={}, xmajorgrids=true, ymajorgrids=false,
+    extra x ticks={0.5,1.5,...,17.5}, extra x tick labels={01,02,03,04,05,06,07,08,09,10,11,12,15,16,17,18,19,20},
+    extra x tick style={grid=none, tick style={draw=none}, tick label style={font=\tiny}},
+    xlabel={entrada (retardos de 0 a $M$ dentro de cada una)}, ylabel={coeficiente},
+    legend columns=2, legend style={at={(1,1.03)}, anchor=south east}]
+  \addplot[gris, line width=0.3pt] table[x=x, y=MCO]{\tabcoef}; \addlegendentry{MCO}
+  \addplot[c1, line width=0.5pt] table[x=x, y=Ridge]{\tabcoef}; \addlegendentry{Ridge}
+\end{axis}
+\end{tikzpicture}

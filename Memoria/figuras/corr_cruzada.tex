@@ -1,0 +1,16 @@
+% Máxima correlación cruzada entre entradas en |tau| <= 200 ms y retardo en que se alcanza
+\begin{tikzpicture}
+\begin{groupplot}[mapa, group style={group size=2 by 1, horizontal sep=0.35cm}, width=0.47\linewidth, height=0.47\linewidth,
+    xtick={0,...,17}, xticklabels/.expanded={\etiqx}, x tick label style={rotate=60, anchor=east, font=\tiny}, ytick={0,...,17}]
+  \nextgroupplot[title={Máxima correlación cruzada}, colormap name=div, point meta min=-1, point meta max=1, yticklabels/.expanded={\etiqx},
+      nodes near coords={\pgfmathprintnumber[fixed, fixed zerofill, precision=1]{\pgfplotspointmeta}},
+      every node near coord/.append style={font=\fontsize{3.4}{4}\selectfont, anchor=center, text=tinta},
+      coordinate style/.condition={abs(meta)>0.75}{text=white}]
+    \addplot[matrix plot*, point meta=explicit, mesh/cols=18] table[x=col, y=fila, meta=v]{datos/cmax.dat};
+  \nextgroupplot[title={$|$Retardo$|$ del máximo (ms)}, colormap name=seq, point meta min=0, point meta max=200, yticklabels={},
+      nodes near coords={\pgfmathprintnumber[fixed, precision=0]{\pgfplotspointmeta}},
+      every node near coord/.append style={font=\fontsize{3.4}{4}\selectfont, anchor=center, text=tinta},
+      coordinate style/.condition={meta>120}{text=white}]
+    \addplot[matrix plot*, point meta=explicit, mesh/cols=18] table[x=col, y=fila, meta=v]{datos/retardo.dat};
+\end{groupplot}
+\end{tikzpicture}

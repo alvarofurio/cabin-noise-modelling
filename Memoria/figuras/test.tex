@@ -1,0 +1,14 @@
+% Reconstrucción en test de la salida 13 Pas In-Ear L
+\begin{tikzpicture}
+\begin{groupplot}[memoria, group style={group size=2 by 1, horizontal sep=1.3cm}, height=4.2cm, ylabel={amplitud ($\times 10^{-3}$)}]
+  \nextgroupplot[width=0.6\linewidth, title={$T_6$ (\emph{test})}, ymax=150, xlabel={tiempo (s)}, enlarge x limits=false,
+      legend columns=2, legend style={at={(0.99,0.99)}, anchor=north east}]
+    \addplot[tinta, line width=0.3pt] table[x=t, y=real]{datos/test_tramo.dat}; \addlegendentry{real}
+    \addplot[c1, line width=0.3pt] table[x=t, y=modal]{datos/test_tramo.dat}; \addlegendentry{\texttt{Modal\_K16}}
+  \nextgroupplot[width=0.4\linewidth, title={Detalle de 250 ms}, ymax=44, xlabel={tiempo (s)}, ylabel={}, enlarge x limits=false,
+      legend style={at={(0.99,0.99)}, anchor=north east, font=\tiny}]
+    \addplot[tinta, line width=0.9pt, forget plot] table[x=t, y=real]{datos/test_detalle.dat};
+    \addplot[c1, line width=0.7pt, forget plot] table[x=t, y=modal]{datos/test_detalle.dat};
+    \addplot[c2, dashed, line width=0.7pt] table[x=t, y=ham]{datos/test_detalle.dat}; \addlegendentry{\texttt{Hammerstein\_18}}
+\end{groupplot}
+\end{tikzpicture}
