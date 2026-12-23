@@ -1,0 +1,48 @@
+% Common figure style (TikZ/pgfplots): palette and axes
+\usepackage{pgfplots}
+\usepackage{pgfplotstable}
+\usepgfplotslibrary{groupplots,fillbetween,statistics}
+\usetikzlibrary{calc,decorations.pathreplacing}
+\pgfplotsset{compat=1.18}
+
+\definecolor{c1}{HTML}{2A78D6}
+\definecolor{c2}{HTML}{EB6834}
+\definecolor{c3}{HTML}{1BAF7A}
+\definecolor{c4}{HTML}{EDA100}
+\definecolor{c5}{HTML}{E87BA4}
+\definecolor{c6}{HTML}{008300}
+\definecolor{c7}{HTML}{6250D6}
+\definecolor{c8}{HTML}{E34948}
+\definecolor{grey}{HTML}{8A8984}
+\definecolor{lightgrey}{HTML}{CFCEC9}
+\definecolor{ink}{HTML}{0B0B0B}
+\definecolor{gridgrey}{HTML}{E4E3DF}
+
+\pgfplotsset{
+  colormap={seq}{color=(white) rgb255=(205,226,251) rgb255=(134,182,239) rgb255=(42,120,214) rgb255=(28,92,171) rgb255=(13,54,107)},
+  colormap={div}{rgb255=(28,92,171) rgb255=(134,182,239) rgb255=(240,239,236) rgb255=(241,154,153) rgb255=(227,73,72)},
+  report/.style={
+    width=\linewidth, height=4.6cm,
+    axis lines=left, axis line style={grey, line width=0.4pt},
+    tick style={grey, line width=0.4pt}, tick align=outside, major tick length=2pt,
+    grid=major, grid style={gridgrey, line width=0.3pt},
+    tick label style={font=\scriptsize, /pgf/number format/1000 sep={\,}},
+    label style={font=\footnotesize}, title style={font=\footnotesize, yshift=-3pt},
+    legend style={draw=none, fill=none, font=\scriptsize, legend cell align=left, row sep=-2pt},
+    every axis plot/.append style={line width=0.7pt},
+    clip mode=individual, scaled ticks=false,
+  },
+  mini/.style={
+    report, grid=none, axis lines=none, ticks=none,
+    title style={font=\tiny, yshift=-7pt}, every axis plot/.append style={line width=0.25pt},
+  },
+  map/.style={
+    report, axis lines=box, grid=none, axis on top, enlargelimits=false,
+    tick style={draw=none}, y dir=reverse,
+    tick label style={font=\tiny},
+  },
+}
+\tikzset{
+  optimum/.style={only marks, mark=o, mark size=3.2pt, c1, line width=1pt, /pgfplots/legend image post style={mark size=3.6pt}},
+  unse/.style={only marks, mark=o, mark size=4.6pt, c6, line width=1pt, /pgfplots/legend image post style={mark size=3.6pt}},
+}

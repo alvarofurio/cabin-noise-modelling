@@ -1,0 +1,40 @@
+% Detail of 250 ms of the 8 outputs on the test set: actual, Modal_K16 and Hammerstein_18 (NMSE in the title)
+\pgfplotstableread{data/test8.dat}\tabeight
+\begin{tikzpicture}
+\begin{groupplot}[report, group style={group size=4 by 2, horizontal sep=0.55cm, vertical sep=0.75cm, xticklabels at=edge bottom}, width=0.285\linewidth, height=3.3cm,
+    enlarge x limits=false, xtick={55.6,55.7,55.8}, title style={font=\scriptsize, yshift=-4pt}, tick label style={font=\tiny}]
+  \nextgroupplot[title={13 Pas In-Ear L: $-9.15$\,dB}, legend to name=legeight, legend columns=3]
+    \addplot[ink, line width=0.8pt] table[x=t, y=r1]{\tabeight}; \addlegendentry{actual}
+    \addplot[c1, line width=0.6pt] table[x=t, y=m1]{\tabeight}; \addlegendentry{\texttt{Modal\_K16}}
+    \addplot[c2, dashed, line width=0.6pt] table[x=t, y=h1]{\tabeight}; \addlegendentry{\texttt{Hammerstein\_18}}
+  \nextgroupplot[title={14 Pas In-Ear R: $-10.14$\,dB}]
+    \addplot[ink, line width=0.8pt] table[x=t, y=r2]{\tabeight};
+    \addplot[c1, line width=0.6pt] table[x=t, y=m2]{\tabeight};
+    \addplot[c2, dashed, line width=0.6pt] table[x=t, y=h2]{\tabeight};
+  \nextgroupplot[title={21 Drv Error L: $-8.12$\,dB}]
+    \addplot[ink, line width=0.8pt] table[x=t, y=r3]{\tabeight};
+    \addplot[c1, line width=0.6pt] table[x=t, y=m3]{\tabeight};
+    \addplot[c2, dashed, line width=0.6pt] table[x=t, y=h3]{\tabeight};
+  \nextgroupplot[title={22 Drv Error R: $-7.98$\,dB}]
+    \addplot[ink, line width=0.8pt] table[x=t, y=r4]{\tabeight};
+    \addplot[c1, line width=0.6pt] table[x=t, y=m4]{\tabeight};
+    \addplot[c2, dashed, line width=0.6pt] table[x=t, y=h4]{\tabeight};
+  \nextgroupplot[title={23 Pas Error L: $-8.22$\,dB}]
+    \addplot[ink, line width=0.8pt] table[x=t, y=r5]{\tabeight};
+    \addplot[c1, line width=0.6pt] table[x=t, y=m5]{\tabeight};
+    \addplot[c2, dashed, line width=0.6pt] table[x=t, y=h5]{\tabeight};
+  \nextgroupplot[title={24 Pas Error R: $-7.78$\,dB}]
+    \addplot[ink, line width=0.8pt] table[x=t, y=r6]{\tabeight};
+    \addplot[c1, line width=0.6pt] table[x=t, y=m6]{\tabeight};
+    \addplot[c2, dashed, line width=0.6pt] table[x=t, y=h6]{\tabeight};
+  \nextgroupplot[title={25 Drv In-Ear L: $-9.21$\,dB}]
+    \addplot[ink, line width=0.8pt] table[x=t, y=r7]{\tabeight};
+    \addplot[c1, line width=0.6pt] table[x=t, y=m7]{\tabeight};
+    \addplot[c2, dashed, line width=0.6pt] table[x=t, y=h7]{\tabeight};
+  \nextgroupplot[title={26 Drv In-Ear R: $-9.63$\,dB}]
+    \addplot[ink, line width=0.8pt] table[x=t, y=r8]{\tabeight};
+    \addplot[c1, line width=0.6pt] table[x=t, y=m8]{\tabeight};
+    \addplot[c2, dashed, line width=0.6pt] table[x=t, y=h8]{\tabeight};
+\end{groupplot}
+\node[anchor=north] at ($(group c1r2.south west)!0.5!(group c4r2.south east)+(0,-0.45cm)$) {\footnotesize time (s)\quad\pgfplotslegendfromname{legeight}};
+\end{tikzpicture}

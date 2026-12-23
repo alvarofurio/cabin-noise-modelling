@@ -1,0 +1,15 @@
+% Power spectral density (Welch) of outputs and inputs
+\pgfplotstableread{data/psd_y.dat}\tabpsdy
+\pgfplotstableread{data/psd_x.dat}\tabpsdx
+\begin{tikzpicture}
+\begin{groupplot}[report, group style={group size=2 by 1, horizontal sep=1.5cm},
+    width=0.5\linewidth, height=4.4cm, xmode=log, xmin=1, xmax=1000, ymin=-112, ymax=-45, xlabel={$f$ (Hz)}, ylabel={PSD (dB/Hz)}]
+  \nextgroupplot[title={Outputs}, legend columns=2, legend style={at={(0.02,0.02)}, anchor=south west, font=\tiny}]
+    \foreach \i/\chname in \namesy {
+      \edef\tmp{\noexpand\addplot[c\i] table[x=f, y=c\i]{\noexpand\tabpsdy}; \noexpand\addlegendentry{\chname}}\tmp}
+  \nextgroupplot[title={Inputs}, legend style={at={(0.02,0.02)}, anchor=south west}]
+    \foreach \i in {1,...,18} {
+      \edef\tmp{\noexpand\addplot[c1!45, line width=0.3pt, forget plot] table[x=f, y=c\i]{\noexpand\tabpsdx};}\tmp}
+    \addplot[ink, line width=1pt] table[x=f, y=med]{\tabpsdx}; \addlegendentry{median}
+\end{groupplot}
+\end{tikzpicture}

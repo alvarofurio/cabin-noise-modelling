@@ -1,0 +1,20 @@
+% Fraction explainable by a single input and unexplainable power when removing inputs (coherence)
+\pgfplotstableread{data/ecoh.dat}\tabecoh
+\begin{tikzpicture}
+\begin{axis}[map, name=mapE, width=0.88\linewidth, height=4.9cm, title={Fraction explainable by a single input, $E$}, colormap name=seq, point meta min=0, point meta max=0.72,
+    xmin=-0.5, xmax=17.5, ymin=-0.5, ymax=7.5,
+    xtick={0,...,17}, xticklabels/.expanded={\labelsx}, x tick label style={rotate=45, anchor=east, font=\tiny},
+    ytick={0,...,7}, yticklabels/.expanded={\labelsy},
+    nodes near coords={\pgfmathprintnumber[fixed, fixed zerofill, precision=2]{\pgfplotspointmeta}},
+    every node near coord/.append style={font=\tiny, anchor=center, text=ink},
+    coordinate style/.condition={meta>0.4}{text=white}]
+  \addplot[matrix plot*, point meta=explicit, mesh/cols=18] table[x=input, y=output, meta=v]{data/ealone.dat};
+\end{axis}
+\begin{axis}[report, at={(mapE.below south west)}, anchor=north west, yshift=-0.9cm, width=0.88\linewidth, height=3.8cm, x dir=reverse, xmin=0.5, xmax=18.5, xtick={1,...,18},
+    title={Unexplainable power when removing inputs (mean of the 8 outputs)},
+    xlabel={number of inputs (above each point, the one just removed)}, ylabel={$10\log_{10}(1-E)$ (dB)}]
+  \addplot[ink, mark=*, mark size=1pt] table[x=n, y=nexp]{\tabecoh};
+  \addplot[draw=none, mark=none, nodes near coords={\pgfmathprintnumber[fixed, precision=0]{\pgfplotspointmeta}}, point meta=explicit,
+      every node near coord/.append style={font=\fontsize{5}{6}\selectfont, text=grey, anchor=south, yshift=2pt}, restrict expr to domain={\thisrow{drop1}}{0.5:99}] table[x=n, y=nexp, meta=drop1]{\tabecoh};
+\end{axis}
+\end{tikzpicture}

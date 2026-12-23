@@ -1,0 +1,11 @@
+% CV NMSE of OLS against M
+\pgfplotstableread{data/ols.dat}\tabols
+\begin{tikzpicture}
+\begin{axis}[report, width=0.62\linewidth, height=4.8cm, ylabel={CV NMSE (dB)}, xlabel={maximum lag $M$},
+    xtick={0,...,6}, xticklabels={7,15,31,63,127,255,300}, legend style={at={(0.98,0.98)}, anchor=north east}]
+  \foreach \v in {1,...,5} {\addplot[lightgrey, line width=0.5pt, forget plot] table[x=k, y=f\v]{\tabols};}
+  \addplot[ink, mark=*, mark size=1pt, error bars/.cd, y dir=both, y explicit] table[x=k, y=nmse, y error=se]{\tabols}; \addlegendentry{mean $\pm$ SE}
+  \addplot[unse] coordinates {(5,-9.764)}; \addlegendentry{1-SE: $M=255$}
+  \addplot[optimum] coordinates {(6,-9.939)}; \addlegendentry{optimum: $M=300$}
+\end{axis}
+\end{tikzpicture}

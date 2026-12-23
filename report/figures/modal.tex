@@ -1,0 +1,19 @@
+% Shared modal basis: error against parameters and learned poles
+\begin{tikzpicture}
+\begin{groupplot}[report, group style={group size=2 by 1, horizontal sep=1.6cm}, width=0.5\linewidth, height=4.6cm, xmode=log]
+  \nextgroupplot[title={Modal basis against the FIR filters}, xlabel={coefficients}, ylabel={CV NMSE (dB)}, xtick={1500,3000,6000,12000}, xticklabels={1500,3000,6000,12\,000},
+      xmin=1200, xmax=15000, legend style={at={(0.98,0.98)}, anchor=north east}]
+    \addplot[c1, mark=*, mark size=1.2pt, error bars/.cd, y dir=both, y explicit]
+      coordinates {(1560,-9.271) +- (0,0.355) (3112,-9.733) +- (0,0.294) (6216,-9.802) +- (0,0.281)};
+    \addlegendentry{modal basis}
+    \addplot[ink, only marks, mark=diamond*, mark size=2pt, error bars/.cd, y dir=both, y explicit] coordinates {(11328,-9.817) +- (0,0.283)}; \addlegendentry{\texttt{Ridge\_nu}}
+    \addplot[c2, only marks, mark=triangle*, mark size=2pt, error bars/.cd, y dir=both, y explicit] coordinates {(7120,-9.747) +- (0,0.284)}; \addlegendentry{\texttt{Ridge\_nu\_rr}}
+    \node[font=\scriptsize, text=ink, anchor=south west] at (axis cs:1560,-9.271) {$K=8$};
+    \node[font=\scriptsize, text=ink, anchor=south west] at (axis cs:3112,-9.733) {$K=16$};
+    \node[font=\scriptsize, text=ink, anchor=north east] at (axis cs:6216,-9.802) {$K=32$};
+  \nextgroupplot[title={Poles of the modal basis ($K=16$)}, ymode=log, xlabel={mode frequency (Hz)}, ylabel={time constant (ms)},
+      legend style={at={(0.98,0.98)}, anchor=north east}]
+    \addplot[grey, only marks, mark=square, mark size=1.6pt] table[x=f0, y=tau0]{data/poles.dat}; \addlegendentry{initial}
+    \addplot[c1, only marks, mark=*, mark size=1.8pt] table[x=f, y=tau]{data/poles.dat}; \addlegendentry{learned}
+\end{groupplot}
+\end{tikzpicture}

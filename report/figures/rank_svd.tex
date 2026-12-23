@@ -1,0 +1,18 @@
+% Reduced-rank Ridge and SVD basis against the number of components
+\begin{tikzpicture}
+\begin{groupplot}[report, group style={group size=2 by 1, horizontal sep=1.6cm}, width=0.5\linewidth, height=4.6cm, ylabel={CV NMSE (dB)}]
+  \nextgroupplot[title={Reduced rank}, xlabel={rank $r$}, xtick={1,...,8}, legend style={at={(0.98,0.98)}, anchor=north east}]
+    \addplot[ink, mark=*, mark size=1pt] coordinates {(1,-6.079) (2,-8.085) (3,-9.232) (4,-9.831) (5,-9.940) (6,-9.980) (7,-9.997) (8,-10.013)};
+    \addlegendentry{18 inputs, $M=300$}
+    \addplot[c1, mark=*, mark size=1pt] coordinates {(1,-6.030) (2,-7.978) (3,-9.074) (4,-9.646) (5,-9.747) (6,-9.785) (7,-9.802) (8,-9.817)};
+    \addlegendentry{12 inputs, non-uniform}
+    \addplot[grey, dashed, domain=1:8, samples=2] {-9.737}; \addlegendentry{reference Ridge $+$ 1 SE}
+    \addplot[unse] coordinates {(5,-9.747)}; \addlegendentry{chosen: $r=5$}
+  \nextgroupplot[title={SVD basis}, xlabel={number of components $L$}, xtick={4,8,12,16,24,32}, legend style={at={(0.98,0.98)}, anchor=north east}]
+    \addplot[c1, mark=*, mark size=1pt, error bars/.cd, y dir=both, y explicit] coordinates {
+      (4,-5.421) +- (0,0.327) (8,-8.225) +- (0,0.433) (12,-9.189) +- (0,0.322) (16,-9.584) +- (0,0.319) (24,-9.839) +- (0,0.291) (32,-9.933) +- (0,0.281)};
+    \addlegendentry{SVD basis}
+    \addplot[grey, dashed, domain=4:32, samples=2] {-9.737}; \addlegendentry{reference Ridge $+$ 1 SE}
+    \addplot[unse] coordinates {(16,-9.584)}; \addlegendentry{chosen: $L=16$}
+\end{groupplot}
+\end{tikzpicture}

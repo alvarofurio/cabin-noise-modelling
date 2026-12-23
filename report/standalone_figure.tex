@@ -1,0 +1,14 @@
+% Compiles a single TikZ figure to PDF with the text width of the report (16 cm):
+%   pdflatex -jobname=NAME -output-directory=figures/pdf "\def\figfile{NAME}\input{standalone_figure}"
+\documentclass[varwidth=16cm, border=0pt]{standalone}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[british]{babel}
+\usepackage{amsmath,amssymb}
+\input{style}
+\input{figures/names}
+\begin{document}
+\centering
+\input{figures/\figfile}
+\end{document}

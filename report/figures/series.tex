@@ -1,0 +1,41 @@
+% Shape of the normalised signal (min/max envelope) of inputs and outputs
+\pgfplotstableread{data/series_x.dat}\tabseriesx
+\pgfplotstableread{data/series_y.dat}\tabseriesy
+\begin{tikzpicture}
+\begin{groupplot}[mini, group style={group size=6 by 3, horizontal sep=4pt, vertical sep=8pt},
+    width=0.153\linewidth, height=0.8cm, scale only axis, xmin=0, xmax=50, ymin=-12, ymax=12]
+  \nextgroupplot[title={01 Pas Rear X}] \addplot[c1] table[x=t, y=c1]{\tabseriesx};
+  \nextgroupplot[title={02 Pas Rear Y}] \addplot[c1] table[x=t, y=c2]{\tabseriesx};
+  \nextgroupplot[title={03 Pas Rear Z}] \addplot[c1] table[x=t, y=c3]{\tabseriesx};
+  \nextgroupplot[title={04 Pas Front X}] \addplot[c1] table[x=t, y=c4]{\tabseriesx};
+  \nextgroupplot[title={05 Pas Front Y}] \addplot[c1] table[x=t, y=c5]{\tabseriesx};
+  \nextgroupplot[title={06 Pas Front Z}] \addplot[c1] table[x=t, y=c6]{\tabseriesx};
+  \nextgroupplot[title={07 Drv Front X}] \addplot[c1] table[x=t, y=c7]{\tabseriesx};
+  \nextgroupplot[title={08 Drv Front Y}] \addplot[c1] table[x=t, y=c8]{\tabseriesx};
+  \nextgroupplot[title={09 Drv Front Z}] \addplot[c1] table[x=t, y=c9]{\tabseriesx};
+  \nextgroupplot[title={10 Drv Rear X}] \addplot[c1] table[x=t, y=c10]{\tabseriesx};
+  \nextgroupplot[title={11 Drv Rear Y}] \addplot[c1] table[x=t, y=c11]{\tabseriesx};
+  \nextgroupplot[title={12 Drv Rear Z}] \addplot[c1] table[x=t, y=c12]{\tabseriesx};
+  \nextgroupplot[title={15 Engine X}] \addplot[c1] table[x=t, y=c13]{\tabseriesx};
+  \nextgroupplot[title={16 Engine Y}] \addplot[c1] table[x=t, y=c14]{\tabseriesx};
+  \nextgroupplot[title={17 Engine Z}] \addplot[c1] table[x=t, y=c15]{\tabseriesx};
+  \nextgroupplot[title={18 Roof X}] \addplot[c1] table[x=t, y=c16]{\tabseriesx};
+  \nextgroupplot[title={19 Roof Y}] \addplot[c1] table[x=t, y=c17]{\tabseriesx};
+  \nextgroupplot[title={20 Roof Z}] \addplot[c1] table[x=t, y=c18]{\tabseriesx};
+\end{groupplot}
+\end{tikzpicture}
+
+\vspace{3pt}
+\begin{tikzpicture}
+\begin{groupplot}[mini, group style={group size=4 by 2, horizontal sep=4pt, vertical sep=8pt},
+    width=0.238\linewidth, height=0.8cm, scale only axis, xmin=0, xmax=50, ymin=-12, ymax=12]
+  \nextgroupplot[title={13 Pas In-Ear L}] \addplot[c2] table[x=t, y=c1]{\tabseriesy};
+  \nextgroupplot[title={14 Pas In-Ear R}] \addplot[c2] table[x=t, y=c2]{\tabseriesy};
+  \nextgroupplot[title={21 Drv Error L}] \addplot[c2] table[x=t, y=c3]{\tabseriesy};
+  \nextgroupplot[title={22 Drv Error R}] \addplot[c2] table[x=t, y=c4]{\tabseriesy};
+  \nextgroupplot[title={23 Pas Error L}] \addplot[c2] table[x=t, y=c5]{\tabseriesy};
+  \nextgroupplot[title={24 Pas Error R}] \addplot[c2] table[x=t, y=c6]{\tabseriesy};
+  \nextgroupplot[title={25 Drv In-Ear L}] \addplot[c2] table[x=t, y=c7]{\tabseriesy};
+  \nextgroupplot[title={26 Drv In-Ear R}] \addplot[c2] table[x=t, y=c8]{\tabseriesy};
+\end{groupplot}
+\end{tikzpicture}

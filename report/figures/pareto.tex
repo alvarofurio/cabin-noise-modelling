@@ -1,0 +1,42 @@
+% CV NMSE against number of parameters, with the Pareto front and its 8-bit quantised version
+\begin{tikzpicture}[et/.style={font=\tiny, text=ink, inner sep=1.5pt}]
+\begin{axis}[report, height=7.6cm, xmode=log, xmin=170, xmax=150000, ymin=-10.3, ymax=-9.1,
+    xtick={200,500,1000,2000,5000,10000,20000,50000,100000}, xticklabels={200,500,1000,2000,5000,10\,000,20\,000,50\,000,100\,000},
+    xlabel={parameters (64-bit equivalents for the quantised models)}, ylabel={CV NMSE (dB)},
+    legend style={at={(0.02,0.02)}, anchor=south west}]
+  % quantised front
+  \addplot[grey, dashed, const plot, line width=0.6pt] coordinates {(216,-9.224) (424,-9.692) (840,-9.722) (1424,-9.786) (2840,-9.820) (5426,-10.005) (10844,-10.133)};
+  \addlegendentry{8-bit Pareto front}
+  \addplot[only marks, mark=*, mark size=2pt, draw=c1, fill=white, forget plot] coordinates {(216,-9.224) (424,-9.692) (840,-9.722) (1424,-9.786) (5426,-10.005)};
+  \addplot[only marks, mark=square*, mark size=2pt, c2, mark options={draw=c2, fill=white}, forget plot] coordinates {(2840,-9.820) (10844,-10.133)};
+  % front
+  \addplot[ink, const plot, line width=1pt] coordinates {(1560,-9.271) (3112,-9.733) (6216,-9.802) (11336,-9.817) (22664,-9.895) (43352,-10.013) (86696,-10.152)};
+  \addlegendentry{Pareto front}
+  % dominated
+  \addplot[only marks, mark=*, mark size=2pt, c1, opacity=0.4, forget plot] coordinates {(7128,-9.747) (7128,-9.584) (24584,-9.615) (36872,-9.820) (36872,-9.773) (36872,-9.764) (36872,-9.741) (36872,-9.718) (43352,-9.951) (43352,-9.939)};
+  \addplot[only marks, mark=square*, mark size=2pt, c2, opacity=0.4, forget plot] coordinates {(16016,-9.793) (41136,-9.815) (56944,-9.817) (69948,-9.820) (83407,-9.171)};
+  % on the front
+  \addplot[only marks, mark=*, mark size=2.2pt, c1] coordinates {(1560,-9.271) (3112,-9.733) (6216,-9.802) (11336,-9.817) (43352,-10.013)}; \addlegendentry{linear}
+  \addplot[only marks, mark=square*, mark size=2.2pt, c2] coordinates {(22664,-9.895) (86696,-10.152)}; \addlegendentry{nonlinear}
+  \addplot[only marks, mark=*, mark size=2pt, draw=grey, fill=white] coordinates {(1,1)}; \addlegendentry{quantised to 8 bits}
+  % front labels
+  \node[et, below=2.5pt] at (axis cs:1560,-9.271) {\texttt{Modal\_K8}};
+  \node[et, below=2.5pt, xshift=10pt] at (axis cs:3112,-9.733) {\texttt{Modal\_K16}};
+  \node[et, below=2.5pt, xshift=15pt] at (axis cs:6216,-9.802) {\texttt{Modal\_K32}};
+  \node[et, below right=2.5pt] at (axis cs:11336,-9.817) {\texttt{Ridge\_nu}};
+  \node[et, below=2.5pt] at (axis cs:22664,-9.895) {\texttt{Hammerstein}};
+  \node[et, below=2.5pt] at (axis cs:43352,-10.013) {\texttt{Ridge}};
+  \node[et, below=2.5pt] at (axis cs:86696,-10.152) {\texttt{Hammerstein\_18}};
+  % remaining labels
+  \node[et, right=2.5pt, text=c1!80!black] at (axis cs:7128,-9.747) {\texttt{Ridge\_nu\_rr}};
+  \node[et, right=2.5pt, text=c1!80!black] at (axis cs:7128,-9.584) {\texttt{BaseSVD}};
+  \node[et, right=2.5pt, text=c1!80!black] at (axis cs:24584,-9.615) {\texttt{Ridge\_sel}};
+  \node[et, left=2.5pt, yshift=3pt, text=c1!80!black, align=right] at (axis cs:36872,-9.76) {\texttt{ElasticNet\_1SE}\\[-1.5pt]\texttt{PLS\_1SE}\\[-1.5pt]\texttt{OLS\_1SE}\\[-1.5pt]\texttt{Ridge\_1SE}\\[-1.5pt]\texttt{ElasticNet}};
+  \node[et, right=2.5pt, text=c1!80!black, align=left] at (axis cs:43352,-9.945) {\texttt{OLS}\\[-1.5pt]\texttt{PLS}};
+  \node[et, above=2.5pt, text=c2!80!black] at (axis cs:16016,-9.793) {\texttt{GRUres}};
+  \node[et, below right=2pt, text=c2!80!black] at (axis cs:41136,-9.815) {\texttt{TCNres}};
+  \node[et, above=2.5pt, text=c2!80!black] at (axis cs:56944,-9.817) {\texttt{MLPres}};
+  \node[et, right=2.5pt, text=c2!80!black] at (axis cs:69948,-9.820) {\texttt{LightGBMres}};
+  \node[et, left=2.5pt, text=c2!80!black] at (axis cs:83407,-9.171) {\texttt{LightGBM}};
+\end{axis}
+\end{tikzpicture}

@@ -1,0 +1,14 @@
+% Ridge refitted with the inputs chosen by each criterion
+\pgfplotstableread{data/selection.dat}\tabsel
+\begin{tikzpicture}
+\begin{axis}[report, height=4.6cm, x dir=reverse, xmin=0.5, xmax=18.5, xtick={1,...,18},
+    xlabel={number of inputs}, ylabel={CV NMSE (dB)}, legend style={at={(0.02,0.98)}, anchor=north west}]
+  \addplot[name path=sup, draw=none, forget plot] table[x=n, y expr=\thisrow{backward}+\thisrow{se}]{\tabsel};
+  \addplot[name path=inf, draw=none, forget plot] table[x=n, y expr=\thisrow{backward}-\thisrow{se}]{\tabsel};
+  \addplot[ink, opacity=0.08, forget plot] fill between[of=sup and inf];
+  \addplot[c4, mark=*, mark size=1pt] table[x=n, y=coh]{\tabsel}; \addlegendentry{EDA (coherence)}
+  \addplot[c2, mark=*, mark size=1pt] table[x=n, y=gl]{\tabsel}; \addlegendentry{Group Elastic Net}
+  \addplot[ink, mark=*, mark size=1pt] table[x=n, y=backward]{\tabsel}; \addlegendentry{backward elimination}
+  \draw[c6, dashed, line width=0.6pt] (axis cs:12,\pgfkeysvalueof{/pgfplots/ymin}) -- (axis cs:12,\pgfkeysvalueof{/pgfplots/ymax});
+\end{axis}
+\end{tikzpicture}

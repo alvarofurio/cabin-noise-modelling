@@ -1,19 +1,19 @@
-datos_audio.npz
+audio_data.npz
 *.zip
 __pycache__/
 .ipynb_checkpoints/
 
-experimentos/ESTADO.md
-experimentos/logs/
-experimentos/catboost_info/
-experimentos/pesos/*
-!experimentos/pesos/modal_K16.pt
-!experimentos/pesos/final_modelos.npz
-!experimentos/pesos/final_hammerstein18.npz
+experiments/ESTADO.md
+experiments/logs/
+experiments/catboost_info/
+experiments/weights/*
+!experiments/weights/modal_K16.pt
+!experiments/weights/final_models.npz
+!experiments/weights/final_hammerstein18.npz
 
-Memoria/main.pdf
-Memoria/figuras/pdf/
-Memoria/datos/_exportar.log
+report/main.pdf
+report/figures/pdf/
+report/data/_exportar.log
 *.aux
 *.log
 *.out

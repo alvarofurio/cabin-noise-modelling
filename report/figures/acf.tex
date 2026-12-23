@@ -1,0 +1,14 @@
+% Autocorrelation of the 18 inputs and the 8 outputs
+\pgfplotstableread{data/acf_x.dat}\tabacfx
+\pgfplotstableread{data/acf_y.dat}\tabacfy
+\begin{tikzpicture}
+\begin{groupplot}[report, group style={group size=2 by 1, horizontal sep=0.6cm, yticklabels at=edge left}, width=0.5\linewidth, height=4.2cm,
+    xmin=0, xmax=200, ymin=-0.6, ymax=1.05, xlabel={lag (ms)}, every axis plot/.append style={line width=0.4pt, opacity=0.6}]
+  \nextgroupplot[title={18 inputs}, ylabel={$\rho_{uu}[\tau]$}]
+    \foreach \i in {1,...,18} {\addplot[c1] table[x=ms, y=c\i]{\tabacfx};}
+    \addplot[grey, dashed, opacity=1, domain=0:200, samples=2] {exp(-1)};
+  \nextgroupplot[title={8 outputs}]
+    \foreach \i in {1,...,8} {\addplot[c1] table[x=ms, y=c\i]{\tabacfy};}
+    \addplot[grey, dashed, opacity=1, domain=0:200, samples=2] {exp(-1)};
+\end{groupplot}
+\end{tikzpicture}
