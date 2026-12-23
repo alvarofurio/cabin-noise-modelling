@@ -1,12 +1,12 @@
-% NMSE de CV de Elastic Net frente a lambda (M = 255), datos de la tabla del notebook
+% CV NMSE of Elastic Net against lambda (M = 255), data from the notebook table
 \pgfplotstableread{datos/elasticnet.dat}\tabEN
 \begin{tikzpicture}
-\begin{axis}[memoria, width=0.62\linewidth, height=4.8cm, ylabel={NMSE de CV (dB)}, xlabel={$\log_{10}\lambda$},
+\begin{axis}[memoria, width=0.62\linewidth, height=4.8cm, ylabel={CV NMSE (dB)}, xlabel={$\log_{10}\lambda$},
     legend style={at={(1.03,0.5)}, anchor=west}]
-  \addplot[c1, mark=*, mark size=1pt] table[x=loglam, y=a02]{\tabEN}; \addlegendentry{$\alpha=0{,}2$}
-  \addplot[c2, mark=*, mark size=1pt] table[x=loglam, y=a07]{\tabEN}; \addlegendentry{$\alpha=0{,}7$}
+  \addplot[c1, mark=*, mark size=1pt] table[x=loglam, y=a02]{\tabEN}; \addlegendentry{$\alpha=0.2$}
+  \addplot[c2, mark=*, mark size=1pt] table[x=loglam, y=a07]{\tabEN}; \addlegendentry{$\alpha=0.7$}
   \addplot[gris, dashed, domain=-4:-1, samples=2] {-9.820}; \addlegendentry{Ridge ($M=255$)}
   \addplot[unse] coordinates {(-3.5,-9.72)}; \addlegendentry{1-SE}
-  \addplot[optimo, tinta, error bars/.cd, y dir=both, y explicit] coordinates {(-3.5,-9.82) +- (0,0.30)}; \addlegendentry{óptimo}
+  \addplot[optimo, tinta, error bars/.cd, y dir=both, y explicit] coordinates {(-3.5,-9.82) +- (0,0.30)}; \addlegendentry{optimum}
 \end{axis}
 \end{tikzpicture}

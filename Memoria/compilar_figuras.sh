@@ -1,5 +1,5 @@
 #!/bin/sh
-# Compila a PDF las figuras TikZ indicadas (o todas). main.tex usa figuras/pdf/NOMBRE.pdf si existe.
+# Compiles the given TikZ figures (or all of them) to PDF. main.tex uses figuras/pdf/NAME.pdf if it exists.
 cd "$(dirname "$0")"
 mkdir -p figuras/pdf
 [ $# -eq 0 ] && set -- $(ls figuras/*.tex | sed 's#figuras/##; s#\.tex##' | grep -v nombres)

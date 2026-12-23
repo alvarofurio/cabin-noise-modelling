@@ -1,20 +1,20 @@
-% Cribado de las redes: NMSE medio de validación en T1 y T5 (experimentos/no_lineales.csv, semilla 0)
+% Screening of the networks: mean validation NMSE on T1 and T5 (experimentos/no_lineales.csv, seed 0)
 \begin{tikzpicture}
 \begin{groupplot}[memoria, group style={group size=3 by 1, horizontal sep=1.1cm}, width=0.37\linewidth, height=4.8cm, ymin=-10.3]
-  \nextgroupplot[title={MLP}, xlabel={neuronas ocultas $D$}, ylabel={NMSE de validación (dB)}, xtick={0,1,2}, xticklabels={8,32,128}, xmin=-0.3, xmax=2.3]
+  \nextgroupplot[title={MLP}, xlabel={hidden neurons $D$}, ylabel={validation NMSE (dB)}, xtick={0,1,2}, xticklabels={8,32,128}, xmin=-0.3, xmax=2.3]
     \addplot[gris, dashed, domain=-0.3:2.3, samples=2] {-9.807};
     \addplot[c1, mark=*, mark size=1.3pt] coordinates {(0,-8.284) (1,-6.646) (2,-6.554)};
     \addplot[c2, mark=square, mark size=2.2pt] coordinates {(0,-9.798) (1,-9.798) (2,-9.798)};
     \addplot[c3, mark=x, mark size=2.5pt] coordinates {(0,-9.807) (1,-9.807) (2,-9.807)};
-  \nextgroupplot[title={TCN}, xlabel={canales $C$}, xtick={0,1}, xticklabels={16,32}, xmin=-0.3, xmax=1.3]
+  \nextgroupplot[title={TCN}, xlabel={channels $C$}, xtick={0,1}, xticklabels={16,32}, xmin=-0.3, xmax=1.3]
     \addplot[gris, dashed, domain=-0.3:1.3, samples=2] {-9.807};
     \addplot[c1, mark=*, mark size=1.3pt] coordinates {(0,-7.228) (1,-7.114)};
     \addplot[c3, mark=x, mark size=2.5pt] coordinates {(0,-9.807) (1,-9.891)};
-  \nextgroupplot[title={GRU}, xlabel={tamaño del estado $H$}, xtick={0,1}, xticklabels={32,64}, xmin=-0.3, xmax=1.3,
+  \nextgroupplot[title={GRU}, xlabel={state size $H$}, xtick={0,1}, xticklabels={32,64}, xmin=-0.3, xmax=1.3,
       legend style={at={(0.5,0.5)}, anchor=center, font=\scriptsize}]
     \addplot[gris, dashed, domain=-0.3:1.3, samples=2] {-9.807}; \addlegendentry{\texttt{Ridge\_nu}}
-    \addplot[c1, mark=*, mark size=1.3pt] coordinates {(0,-3.987) (1,-3.963)}; \addlegendentry{plana}
-    \addlegendimage{c2, mark=square, mark size=2.2pt}\addlegendentry{inicio en \texttt{Ridge\_nu}}
+    \addplot[c1, mark=*, mark size=1.3pt] coordinates {(0,-3.987) (1,-3.963)}; \addlegendentry{plain}
+    \addlegendimage{c2, mark=square, mark size=2.2pt}\addlegendentry{start at \texttt{Ridge\_nu}}
     \addplot[c3, mark=x, mark size=2.5pt] coordinates {(0,-9.807) (1,-9.807)}; \addlegendentry{residual}
 \end{groupplot}
 \end{tikzpicture}

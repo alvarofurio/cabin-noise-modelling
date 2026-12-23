@@ -1,14 +1,14 @@
-% Ridge reajustado con las entradas que elige cada criterio
+% Ridge refitted with the inputs chosen by each criterion
 \pgfplotstableread{datos/seleccion.dat}\tabsel
 \begin{tikzpicture}
 \begin{axis}[memoria, height=4.6cm, x dir=reverse, xmin=0.5, xmax=18.5, xtick={1,...,18},
-    xlabel={n\'umero de entradas}, ylabel={NMSE de CV (dB)}, legend style={at={(0.02,0.98)}, anchor=north west}]
+    xlabel={number of inputs}, ylabel={CV NMSE (dB)}, legend style={at={(0.02,0.98)}, anchor=north west}]
   \addplot[name path=sup, draw=none, forget plot] table[x=n, y expr=\thisrow{atras}+\thisrow{ee}]{\tabsel};
   \addplot[name path=inf, draw=none, forget plot] table[x=n, y expr=\thisrow{atras}-\thisrow{ee}]{\tabsel};
   \addplot[tinta, opacity=0.08, forget plot] fill between[of=sup and inf];
-  \addplot[c4, mark=*, mark size=1pt] table[x=n, y=coh]{\tabsel}; \addlegendentry{EDA (coherencias)}
+  \addplot[c4, mark=*, mark size=1pt] table[x=n, y=coh]{\tabsel}; \addlegendentry{EDA (coherence)}
   \addplot[c2, mark=*, mark size=1pt] table[x=n, y=gl]{\tabsel}; \addlegendentry{Group Elastic Net}
-  \addplot[tinta, mark=*, mark size=1pt] table[x=n, y=atras]{\tabsel}; \addlegendentry{eliminación hacia atrás}
+  \addplot[tinta, mark=*, mark size=1pt] table[x=n, y=atras]{\tabsel}; \addlegendentry{backward elimination}
   \draw[c6, dashed, line width=0.6pt] (axis cs:12,\pgfkeysvalueof{/pgfplots/ymin}) -- (axis cs:12,\pgfkeysvalueof{/pgfplots/ymax});
 \end{axis}
 \end{tikzpicture}

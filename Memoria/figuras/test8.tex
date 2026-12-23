@@ -1,40 +1,40 @@
-% Detalle de 250 ms de las 8 salidas en test: real, Modal_K16 y Hammerstein_18 (en el título, su NMSE)
+% Detail of 250 ms of the 8 outputs on the test set: actual, Modal_K16 and Hammerstein_18 (NMSE in the title)
 \pgfplotstableread{datos/test8.dat}\tabocho
 \begin{tikzpicture}
 \begin{groupplot}[memoria, group style={group size=4 by 2, horizontal sep=0.55cm, vertical sep=0.75cm, xticklabels at=edge bottom}, width=0.285\linewidth, height=3.3cm,
     enlarge x limits=false, xtick={55.6,55.7,55.8}, title style={font=\scriptsize, yshift=-4pt}, tick label style={font=\tiny}]
-  \nextgroupplot[title={13 Pas In-Ear L: $-9{,}15$\,dB}, legend to name=legocho, legend columns=3]
-    \addplot[tinta, line width=0.8pt] table[x=t, y=r1]{\tabocho}; \addlegendentry{real}
+  \nextgroupplot[title={13 Pas In-Ear L: $-9.15$\,dB}, legend to name=legocho, legend columns=3]
+    \addplot[tinta, line width=0.8pt] table[x=t, y=r1]{\tabocho}; \addlegendentry{actual}
     \addplot[c1, line width=0.6pt] table[x=t, y=m1]{\tabocho}; \addlegendentry{\texttt{Modal\_K16}}
     \addplot[c2, dashed, line width=0.6pt] table[x=t, y=h1]{\tabocho}; \addlegendentry{\texttt{Hammerstein\_18}}
-  \nextgroupplot[title={14 Pas In-Ear R: $-10{,}14$\,dB}]
+  \nextgroupplot[title={14 Pas In-Ear R: $-10.14$\,dB}]
     \addplot[tinta, line width=0.8pt] table[x=t, y=r2]{\tabocho};
     \addplot[c1, line width=0.6pt] table[x=t, y=m2]{\tabocho};
     \addplot[c2, dashed, line width=0.6pt] table[x=t, y=h2]{\tabocho};
-  \nextgroupplot[title={21 Drv Error L: $-8{,}12$\,dB}]
+  \nextgroupplot[title={21 Drv Error L: $-8.12$\,dB}]
     \addplot[tinta, line width=0.8pt] table[x=t, y=r3]{\tabocho};
     \addplot[c1, line width=0.6pt] table[x=t, y=m3]{\tabocho};
     \addplot[c2, dashed, line width=0.6pt] table[x=t, y=h3]{\tabocho};
-  \nextgroupplot[title={22 Drv Error R: $-7{,}98$\,dB}]
+  \nextgroupplot[title={22 Drv Error R: $-7.98$\,dB}]
     \addplot[tinta, line width=0.8pt] table[x=t, y=r4]{\tabocho};
     \addplot[c1, line width=0.6pt] table[x=t, y=m4]{\tabocho};
     \addplot[c2, dashed, line width=0.6pt] table[x=t, y=h4]{\tabocho};
-  \nextgroupplot[title={23 Pas Error L: $-8{,}22$\,dB}]
+  \nextgroupplot[title={23 Pas Error L: $-8.22$\,dB}]
     \addplot[tinta, line width=0.8pt] table[x=t, y=r5]{\tabocho};
     \addplot[c1, line width=0.6pt] table[x=t, y=m5]{\tabocho};
     \addplot[c2, dashed, line width=0.6pt] table[x=t, y=h5]{\tabocho};
-  \nextgroupplot[title={24 Pas Error R: $-7{,}78$\,dB}]
+  \nextgroupplot[title={24 Pas Error R: $-7.78$\,dB}]
     \addplot[tinta, line width=0.8pt] table[x=t, y=r6]{\tabocho};
     \addplot[c1, line width=0.6pt] table[x=t, y=m6]{\tabocho};
     \addplot[c2, dashed, line width=0.6pt] table[x=t, y=h6]{\tabocho};
-  \nextgroupplot[title={25 Drv In-Ear L: $-9{,}21$\,dB}]
+  \nextgroupplot[title={25 Drv In-Ear L: $-9.21$\,dB}]
     \addplot[tinta, line width=0.8pt] table[x=t, y=r7]{\tabocho};
     \addplot[c1, line width=0.6pt] table[x=t, y=m7]{\tabocho};
     \addplot[c2, dashed, line width=0.6pt] table[x=t, y=h7]{\tabocho};
-  \nextgroupplot[title={26 Drv In-Ear R: $-9{,}63$\,dB}]
+  \nextgroupplot[title={26 Drv In-Ear R: $-9.63$\,dB}]
     \addplot[tinta, line width=0.8pt] table[x=t, y=r8]{\tabocho};
     \addplot[c1, line width=0.6pt] table[x=t, y=m8]{\tabocho};
     \addplot[c2, dashed, line width=0.6pt] table[x=t, y=h8]{\tabocho};
 \end{groupplot}
-\node[anchor=north] at ($(group c1r2.south west)!0.5!(group c4r2.south east)+(0,-0.45cm)$) {\footnotesize tiempo (s)\quad\pgfplotslegendfromname{legocho}};
+\node[anchor=north] at ($(group c1r2.south west)!0.5!(group c4r2.south east)+(0,-0.45cm)$) {\footnotesize time (s)\quad\pgfplotslegendfromname{legocho}};
 \end{tikzpicture}

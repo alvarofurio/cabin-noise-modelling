@@ -1,13 +1,13 @@
-% Retardos no uniformes: resumir frente a recortar (memoria de 300)
+% Non-uniform lags: summarising against truncating (memory of 300)
 \begin{tikzpicture}
-\begin{axis}[memoria, width=0.62\linewidth, height=4.8cm, ylabel={NMSE de CV (dB)}, xmode=log, xlabel={características por entrada},
+\begin{axis}[memoria, width=0.62\linewidth, height=4.8cm, ylabel={CV NMSE (dB)}, xmode=log, xlabel={features per input},
     xtick={75,107,139,192,256,300}, xticklabels={75,107,139,192,256,300}, legend style={at={(1.03,0.5)}, anchor=west}]
-  \addplot[tinta, mark=*, mark size=1.2pt] coordinates {(192,-9.145) (256,-9.820) (300,-10.013)}; \addlegendentry{uniformes}
-  \addplot[tinta, only marks, mark=square, mark size=2pt] coordinates {(139,-10.012) (118,-10.006) (107,-9.974)}; \addlegendentry{progresivos}
-  \addplot[tinta, only marks, mark=x, mark size=2.5pt] coordinates {(75,-9.773)}; \addlegendentry{bloques de 4}
+  \addplot[tinta, mark=*, mark size=1.2pt] coordinates {(192,-9.145) (256,-9.820) (300,-10.013)}; \addlegendentry{uniform}
+  \addplot[tinta, only marks, mark=square, mark size=2pt] coordinates {(139,-10.012) (118,-10.006) (107,-9.974)}; \addlegendentry{progressive}
+  \addplot[tinta, only marks, mark=x, mark size=2.5pt] coordinates {(75,-9.773)}; \addlegendentry{bins of 4}
   \addplot[c1, mark=*, mark size=1.2pt, forget plot] coordinates {(192,-8.818) (256,-9.602) (300,-9.839)};
   \addplot[c1, only marks, mark=square, mark size=2pt, forget plot] coordinates {(139,-9.833) (118,-9.817) (107,-9.768)};
   \addplot[c1, only marks, mark=x, mark size=2.5pt, forget plot] coordinates {(75,-9.610)};
-  \addplot[unse] coordinates {(118,-9.817)}; \addlegendentry{elegido}
+  \addplot[unse] coordinates {(118,-9.817)}; \addlegendentry{chosen}
 \end{axis}
 \end{tikzpicture}

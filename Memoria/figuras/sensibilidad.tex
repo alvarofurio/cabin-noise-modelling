@@ -1,12 +1,12 @@
-% Perfil de sensibilidad del filtro óptimo con las 18 entradas
+% Sensitivity profile of the optimal filter with the 18 inputs
 \pgfplotstableread{datos/sensibilidad.dat}\tabsens
 \begin{tikzpicture}
 \begin{axis}[memoria, height=4.6cm, xmin=-250, xmax=515, ymin=-46, ymax=2, ytick={-40,-30,-20,-10,0},
-    xlabel={retardo $\tau$ (ms)}, ylabel={$\varsigma_j[\tau]$ (dB resp.\ a su máximo)},
+    xlabel={lag $\tau$ (ms)}, ylabel={$\varsigma_j[\tau]$ (dB rel.\ to its maximum)},
     legend columns=4, legend style={at={(0.99,0.02)}, anchor=south east, font=\tiny}]
   \foreach \i/\nom in \nomy {
     \edef\tmp{\noexpand\addplot[c\i, line width=0.45pt] table[x=ms, y=c\i]{\noexpand\tabsens}; \noexpand\addlegendentry{\nom}}\tmp}
   \draw[gris, line width=0.5pt] (axis cs:0,-46) -- (axis cs:0,2);
-  \draw[tinta, dashed, line width=0.6pt] (axis cs:140.25,-46) -- (axis cs:140.25,2) node[pos=0.93, right, font=\scriptsize] {$M_{90}$ (mediana)};
+  \draw[tinta, dashed, line width=0.6pt] (axis cs:140.25,-46) -- (axis cs:140.25,2) node[pos=0.93, right, font=\scriptsize] {$M_{90}$ (median)};
 \end{axis}
 \end{tikzpicture}

@@ -1,11 +1,11 @@
-% Correlación entre entradas y entre salidas (retardo 0)
+% Correlation between inputs and between outputs (lag 0)
 \begin{tikzpicture}
 \begin{groupplot}[mapa, group style={group size=2 by 1, horizontal sep=2.6cm}, colormap name=div, point meta min=-1, point meta max=1]
-  \nextgroupplot[width=0.45\linewidth, height=0.45\linewidth, title={Entradas},
+  \nextgroupplot[width=0.45\linewidth, height=0.45\linewidth, title={Inputs},
       xtick={0,...,17}, xticklabels/.expanded={\etiqx}, x tick label style={rotate=60, anchor=east, font=\tiny},
       ytick={0,...,17}, yticklabels/.expanded={\etiqx}]
     \addplot[matrix plot*, point meta=explicit, mesh/cols=18] table[x=col, y=fila, meta=v]{datos/corr_x.dat};
-  \nextgroupplot[width=0.38\linewidth, height=0.38\linewidth, title={Salidas}, colorbar, colorbar style={y dir=normal, width=5pt, tick label style={font=\tiny}},
+  \nextgroupplot[width=0.38\linewidth, height=0.38\linewidth, title={Outputs}, colorbar, colorbar style={y dir=normal, width=5pt, tick label style={font=\tiny}},
       xtick={0,...,7}, xticklabels/.expanded={\etiqy}, x tick label style={rotate=60, anchor=east, font=\tiny},
       ytick={0,...,7}, yticklabels/.expanded={\etiqy},
       nodes near coords={\pgfmathprintnumber[fixed, fixed zerofill, precision=2]{\pgfplotspointmeta}},
